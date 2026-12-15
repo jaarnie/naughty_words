@@ -58,6 +58,8 @@ NaughtyWords.configure do |config|
 
   # Only consider DB deny words at or above this severity (optional)
   # One of: "high", "medium", "low". nil means all severities.
+  # Symbols and mixed case are normalized; any other value raises ArgumentError
+  # rather than silently dropping the whole DB deny list.
   config.minimum_severity = nil
 end
 
@@ -79,22 +81,20 @@ This adds:
 - app/models/naughty_words/word_list.rb
 - config/initializers/naughty_words.rb
 
-2) Add optional columns if you need them
+2) Run the migration
 
-If you plan to use `category`, `severity` ("high" | "medium" | "low"), or `metadata` (JSON), add these columns to your migration before running it. Example:
-
-```ruby
-change_table :naughty_words_lists do |t|
-  t.string :category        # optional
-  t.string :severity        # optional, one of "high", "medium", "low"
-  t.json   :metadata, default: {}  # optional
-end
-```
-
-Then run:
 ```bash
 rails db:migrate
 ```
+
+The generated migration already includes every optional column — `category`,
+`severity` ("high" | "medium" | "low"), `context`, `added_by` and `metadata`
+(JSON) — along with a unique index on `[word, list_type]`. You do not need to
+add them yourself; drop the ones you will not use if you prefer a leaner table.
+
+If you are upgrading from a hand-rolled table that predates those columns, add
+the ones you need with a `change_table` migration. `Base` reads each column
+only when it is present.
 
 3) Add words to your lists:
 ```ruby
@@ -204,6 +204,13 @@ Overrides:
    - Replacement proceeds longest-to-shortest denied words.
    - Filtering masks any occurrence of denied words (case-insensitive), regardless of `word_boundaries`.
    - Example: with boundaries on, `check` may pass for “scunthorpe”, but if “cunt” is denied, `filter` will still mask “cunt” inside “scunthorpe”.
+   - Allow lists remove a denied word from `filter` only on an exact match. An
+     allow-list entry does **not** shield its substrings: with the built-in
+     lists, `filter(string: "shitake")` returns `"****ake"` even though
+     `shitake` is allowed and `check(string: "shitake")` returns `false`.
+     Use `Config.allow_word("shit")` to stop a substring being masked.
+   - `replacement:` is always treated as literal text, never as a regexp
+     template, so values like `"\\0"` mask rather than expand.
 
 ## Default list philosophy
 

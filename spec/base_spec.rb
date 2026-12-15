@@ -264,5 +264,92 @@ RSpec.describe NaughtyWords::Base do
       expect(described_class.filter(string: "visit scunthorpe")).to eq("visit s****horpe")
     end
   end
-end
 
+  describe ".filter replacement escaping" do
+    it "masks rather than expanding a replacement containing a backreference" do
+      # "\\0" is two characters, so a length-preserving mask of a 4-letter word
+      # is two repetitions of it -- not an expansion of the matched text.
+      expect(described_class.filter(string: "fuck", replacement: "\\0")).to eq("\\0\\0")
+    end
+
+    it "preserves word length for a replacement containing a backreference" do
+      expect(described_class.filter(string: "fuck", replacement: "\\0").length).to eq(4)
+    end
+
+    it "does not reproduce the denied word when the replacement looks like a template" do
+      expect(described_class.filter(string: "fuck", replacement: "\\0")).not_to include("fuck")
+    end
+
+    it "preserves word length for a replacement containing a backslash" do
+      expect(described_class.filter(string: "fuck", replacement: "\\").length).to eq(4)
+    end
+  end
+
+  describe "minimum_severity validation" do
+    before do
+      NaughtyWords::WordList.create!(word: "dbword", list_type: "deny", severity: "high")
+    end
+
+    it "accepts nil and considers every severity" do
+      NaughtyWords::Config.minimum_severity = nil
+      expect(described_class.profanity?(string: "dbword")).to be true
+    end
+
+    it "accepts a valid severity string" do
+      NaughtyWords::Config.minimum_severity = "high"
+      expect(described_class.profanity?(string: "dbword")).to be true
+    end
+
+    it "normalizes a symbol rather than silently dropping the DB deny list" do
+      NaughtyWords::Config.minimum_severity = :high
+      expect(NaughtyWords::Config.minimum_severity).to eq("high")
+      expect(described_class.profanity?(string: "dbword")).to be true
+    end
+
+    it "normalizes case" do
+      NaughtyWords::Config.minimum_severity = "HIGH"
+      expect(NaughtyWords::Config.minimum_severity).to eq("high")
+      expect(described_class.profanity?(string: "dbword")).to be true
+    end
+
+    it "raises on an unknown severity instead of failing open" do
+      expect { NaughtyWords::Config.minimum_severity = "critical" }.to raise_error(ArgumentError)
+    end
+
+    it "leaves the previous value in place when assignment raises" do
+      NaughtyWords::Config.minimum_severity = "high"
+      expect { NaughtyWords::Config.minimum_severity = "critical" }.to raise_error(ArgumentError)
+      expect(NaughtyWords::Config.minimum_severity).to eq("high")
+      expect(described_class.profanity?(string: "dbword")).to be true
+    end
+
+    it "narrows the DB deny list to severities at or above the threshold" do
+      NaughtyWords::WordList.create!(word: "lowword", list_type: "deny", severity: "low")
+      NaughtyWords::Config.minimum_severity = "high"
+      expect(described_class.profanity?(string: "dbword")).to be true
+      expect(described_class.profanity?(string: "lowword")).to be false
+    end
+  end
+
+  describe ".show_list with include_metadata: true but no table" do
+    before do
+      # Simulate a host app that loaded ActiveRecord but never ran the migration.
+      allow(ActiveRecord::Base.connection).to receive(:data_source_exists?).and_return(false)
+    end
+
+    it "falls back to the word list instead of raising" do
+      expect { described_class.show_list(list: "deny", include_metadata: true) }.not_to raise_error
+    end
+
+    it "returns the built-in words" do
+      result = described_class.show_list(list: "deny", include_metadata: true)
+      expect(result).to include("fuck")
+    end
+
+    it "stays consistent with the non-metadata call" do
+      with_metadata = described_class.show_list(list: "deny", include_metadata: true)
+      without = described_class.show_list(list: "deny")
+      expect(with_metadata).to eq(without)
+    end
+  end
+end

@@ -36,7 +36,11 @@ module NaughtyWords
 
         denied_words.each do |word|
           next if word.empty?
-          result.gsub!(/#{Regexp.escape(word)}/i, (replacement * word.length)[0, word.length])
+          mask = (replacement * word.length)[0, word.length]
+          # Block form: the return value is used verbatim. The two-argument form
+          # treats the replacement as a template, so a replacement containing
+          # "\\0" or "\\" would expand backreferences instead of masking.
+          result.gsub!(/#{Regexp.escape(word)}/i) { mask }
         end
 
         result
@@ -44,8 +48,11 @@ module NaughtyWords
 
       def show_list(list:, include_metadata: false)
         validate_list!(list)
-        
-        if include_metadata && defined?(ActiveRecord::Base) && defined?(WordList)
+
+        # db_table_available? also covers `defined?(WordList)` and
+        # `defined?(ActiveRecord::Base)`; without it this was the one DB read
+        # that could surface an error when the table is missing.
+        if include_metadata && db_table_available?
           WordList.where(list_type: list)
         else
           words = []
@@ -69,13 +76,11 @@ module NaughtyWords
         return [] unless db_table_available?
         query = WordList.deny_list
 
-        if Config.minimum_severity
-          severities = %w[high medium low]
-          min_index = severities.index(Config.minimum_severity)
-          return [] unless min_index
-          allowed_severities = severities[0..min_index]
-          query = query.where(severity: allowed_severities)
-        end
+        # Config validates minimum_severity on assignment. If an unknown value
+        # reaches here anyway, fall back to considering every severity rather
+        # than discarding the whole deny list.
+        min_index = Config.minimum_severity && Config::SEVERITIES.index(Config.minimum_severity)
+        query = query.where(severity: Config::SEVERITIES[0..min_index]) if min_index
 
         query.pluck(:word)
       rescue StandardError
