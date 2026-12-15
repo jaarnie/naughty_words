@@ -1,5 +1,17 @@
+inherit_from: .rubocop_todo.yml
+
 AllCops:
+  # Matches `required_ruby_version` in the gemspec. RuboCop 1.93 still accepts
+  # a 2.6 target; bump both together if support for 2.6 is ever dropped.
   TargetRubyVersion: 2.6
+  Exclude:
+    # ERB, not Ruby -- RuboCop cannot parse the `<%= %>` in the migration's
+    # `ActiveRecord::Migration[...]` version and reports it as a syntax error.
+    - 'lib/generators/naughty_words/install/templates/create_naughty_words_lists.rb'
+    - 'vendor/**/*'
+  # Pinned for reproducible CI output. Revisit (ideally `enable`) on upgrades.
+  NewCops: disable
+  SuggestExtensions: false
 
 Style/StringLiterals:
   Enabled: true
@@ -23,6 +35,7 @@ Metrics/BlockLength:
     - 'spec/**/*'
     - 'config/**/*'
     - 'lib/tasks/**/*'
+    - '*.gemspec'
 
 Style/FrozenStringLiteralComment:
   Description: >-
