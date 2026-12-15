@@ -45,9 +45,7 @@ GEM
     logger (1.7.0)
     method_source (1.0.0)
     mini_portile2 (2.8.9)
-    minitest (6.1.0)
-      drb (~> 2.0)
-      prism (>= 1.5, < 3)
+    minitest (5.27.0)
     ostruct (0.6.3)
     parallel (2.3.0)
     parser (3.3.14.0)
@@ -114,6 +112,7 @@ DEPENDENCIES
   activerecord (~> 7.0)
   database_cleaner-active_record (~> 2.0)
   json (~> 2.7)
+  minitest (~> 5.25)
   naughty_words!
   ostruct (~> 0.6)
   pry (~> 0.13.1)
