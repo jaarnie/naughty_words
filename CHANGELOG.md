@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-16
+
 ### Fixed
 - `filter` no longer treats `replacement:` as a regexp replacement template. A replacement containing `\0` previously expanded to the matched text, reproducing the denied word instead of masking it; one containing `\` produced a mask shorter than the word.
 - `Config.minimum_severity=` now normalizes symbols and mixed case and raises `ArgumentError` on an unknown value. Previously any unrecognised threshold (including `:high` or `"HIGH"`) made `deny_list_from_db` return `[]`, silently disabling the entire DB deny list.
@@ -9,6 +11,13 @@
 ### Documentation
 - README no longer tells host apps to add `category` / `severity` / `metadata` columns by hand; the generated migration has always included them.
 - README documents that allow lists protect a word from `filter` only on an exact match, and do not shield their substrings.
+- CLAUDE.md is now tracked, and its stale claims corrected: a `word_pattern` method that no longer exists, the outdated description of how `filter` treats allow lists, and the claim that the generated migration ships a minimum schema.
+
+### Internal
+- `filter`'s deny-pool assembly is extracted into a private `words_to_filter`. No behaviour change.
+- `rubocop` is no longer a gemspec development dependency; it moved to the Gemfile's `:lint` group. RuboCop 1.9x depends on prism, which requires Ruby >= 3.3, so keeping it out of `:development` lets the test suite still run on Ruby 3.1 and 3.2.
+- The lint toolchain was unpinned (rubocop 1.29.1 -> 1.93.0) and `bundle exec rake` now runs on current Ruby again; it had been broken since Ruby 3.3 removed `racc` from default gems.
+- Added GitHub Actions CI: RSpec on Ruby 3.1-3.4 and 4.0, RuboCop once on 3.4, plus a job asserting the gem loads and works with no ActiveRecord present.
 
 ## [1.0.2] - 2026-06-30
 
