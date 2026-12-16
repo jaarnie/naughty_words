@@ -62,6 +62,6 @@ Note the generator also writes `app/models/naughty_words/word_list.rb`, a byte-f
 
 ## Conventions
 
-- RuboCop pins `TargetRubyVersion: 2.6` and the gemspec sets `required_ruby_version = ">= 2.6.0"` — avoid syntax/stdlib newer than 2.6.
+- RuboCop pins `TargetRubyVersion: 3.3` and the gemspec sets `required_ruby_version = ">= 3.3.0"` — avoid syntax/stdlib newer than 3.3, and keep the two in step when either moves. 3.3 is the oldest Ruby still receiving upstream support; CI covers 3.3, 3.4 and 4.0.
 - Double-quoted strings everywhere (`Style/StringLiterals` enforced).
 - Public API methods use keyword arguments (`check(string:)`, `filter(string:, replacement:)`, `show_list(list:, include_metadata:)`); keep this style for new entry points.

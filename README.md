@@ -10,6 +10,8 @@ A Ruby gem for filtering profanity from text. Features include:
 
 ## Installation
 
+Requires Ruby >= 3.3. (Version 1.0.3 and earlier support Ruby >= 2.6.)
+
 Add this line to your application's Gemfile:
 
 ```ruby

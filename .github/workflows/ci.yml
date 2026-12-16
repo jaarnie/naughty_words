@@ -16,10 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Floor is 3.1: the locked activerecord (7.2.2.1) requires >= 3.1.0.
-        # The gemspec claims >= 2.6 for the library itself -- see the `smoke`
-        # job, which exercises it without any development dependencies.
-        ruby: ["3.1", "3.2", "3.3", "3.4", "4.0"]
+        # Every Ruby the gem supports, which is every Ruby still receiving
+        # upstream support: 3.3 (to 2027-03), 3.4 (to 2028-03), 4.0 (to
+        # 2029-03). Keep the floor in step with `required_ruby_version`.
+        ruby: ["3.3", "3.4", "4.0"]
     env:
       # RuboCop 1.9x depends on prism, which requires Ruby >= 3.3, so
       # installing it would break this job on 3.1/3.2. Linting is a separate
@@ -57,9 +57,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pinned to the gem's minimum supported Ruby, so this also proves the
+      # floor in `required_ruby_version` is actually installable.
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.1"
+          ruby-version: "3.3"
 
       # Deliberately no `bundle install`: the suite's spec_helper always loads
       # ActiveRecord, so it can never cover the stub WordList path that the
