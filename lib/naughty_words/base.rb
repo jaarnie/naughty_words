@@ -26,15 +26,7 @@ module NaughtyWords
         validate_replacement!(replacement)
         result = string.dup
 
-        denied_words = Config.deny_overrides.dup
-        denied_words += deny_list_from_files if Config.use_built_in_lists
-        denied_words += deny_list_from_db
-        denied_words -= Config.allow_overrides
-        denied_words -= allow_list_from_files if Config.use_built_in_lists
-        denied_words -= allow_list_from_db
-        denied_words = denied_words.sort_by(&:length).reverse
-
-        denied_words.each do |word|
+        words_to_filter.each do |word|
           next if word.empty?
           mask = (replacement * word.length)[0, word.length]
           # Block form: the return value is used verbatim. The two-argument form
@@ -63,6 +55,20 @@ module NaughtyWords
       end
 
       private
+
+      # The deny pool `filter` masks, longest first so that a longer denied word
+      # is replaced before any shorter one nested inside it. Allow lists are
+      # subtracted by exact match only -- they do not shield their substrings;
+      # see the README's "Filtering details".
+      def words_to_filter
+        words = Config.deny_overrides.dup
+        words += deny_list_from_files if Config.use_built_in_lists
+        words += deny_list_from_db
+        words -= Config.allow_overrides
+        words -= allow_list_from_files if Config.use_built_in_lists
+        words -= allow_list_from_db
+        words.sort_by(&:length).reverse
+      end
 
       def deny_list_from_files
         @deny_list_from_files ||= load_list(deny_list_path)

@@ -34,7 +34,7 @@ module NaughtyWords
         normalized = value.to_s.strip.downcase
         unless SEVERITIES.include?(normalized)
           raise ArgumentError,
-                "Invalid minimum_severity #{value.inspect}. Must be nil or one of: #{SEVERITIES.join(', ')}"
+                "Invalid minimum_severity #{value.inspect}. Must be nil or one of: #{SEVERITIES.join(", ")}"
         end
 
         @minimum_severity = normalized
