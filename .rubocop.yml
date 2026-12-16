@@ -1,9 +1,8 @@
 inherit_from: .rubocop_todo.yml
 
 AllCops:
-  # Matches `required_ruby_version` in the gemspec. RuboCop 1.93 still accepts
-  # a 2.6 target; bump both together if support for 2.6 is ever dropped.
-  TargetRubyVersion: 2.6
+  # Matches `required_ruby_version` in the gemspec. Keep the two in step.
+  TargetRubyVersion: 3.3
   Exclude:
     # ERB, not Ruby -- RuboCop cannot parse the `<%= %>` in the migration's
     # `ActiveRecord::Migration[...]` version and reports it as a syntax error.
