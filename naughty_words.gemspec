@@ -33,7 +33,9 @@ Gem::Specification.new do |spec|
   # Development dependencies
   spec.add_development_dependency "rake", "~> 13.0"
   spec.add_development_dependency "rspec", "~> 3.0"
-  spec.add_development_dependency "rubocop", "~> 1.21"
+  # NOTE: rubocop is declared in the Gemfile's :lint group instead. A gemspec
+  # development dependency lands in the :development group, which would make
+  # BUNDLE_WITHOUT=lint a no-op and break the Ruby 3.1/3.2 CI jobs.
   
   # Optional dependencies for database integration
   spec.add_development_dependency "activerecord", ">= 5.0"
