@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
 ### Breaking
 - Raised `required_ruby_version` from `>= 2.6.0` to `>= 3.3.0`, and `TargetRubyVersion` to match. Ruby 2.6 has been end-of-life since 2022 and nothing verified the claim; 3.3 is the oldest Ruby still receiving upstream support. Bundler will refuse to install this version on anything older, so it lands as a major. The gem's own code needs nothing newer than 2.6 -- no syntax or stdlib changed -- so if you are pinned to an older Ruby, 1.0.3 remains functionally equivalent.
 - CI now covers Ruby 3.3, 3.4 and 4.0, dropping 3.1 and 3.2 (both end-of-life, and both below the new floor).

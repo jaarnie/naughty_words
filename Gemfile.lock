@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    naughty_words (1.0.3)
+    naughty_words (2.0.0)
 
 GEM
   remote: https://rubygems.org/
