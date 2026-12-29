@@ -75,7 +75,7 @@ RSpec.describe NaughtyWords::Base do
       end
 
       it "allows overridden deny list words" do
-        string = "fuck"  # This is in the deny list
+        string = "fuck" # This is in the deny list
         expect(described_class.profanity?(string: string)).to be true
 
         NaughtyWords::Config.allow_word("fuck")
@@ -83,7 +83,7 @@ RSpec.describe NaughtyWords::Base do
       end
 
       it "denies overridden allow list words" do
-        string = "scunthorpe"  # This is in the allow list
+        string = "scunthorpe" # This is in the allow list
         expect(described_class.profanity?(string: string)).to be false
 
         NaughtyWords::Config.deny_word("scunthorpe")
@@ -100,7 +100,7 @@ RSpec.describe NaughtyWords::Base do
       end
 
       it "affects filtering" do
-        string = "fuck shit"  # Both in deny list
+        string = "fuck shit" # Both in deny list
         NaughtyWords::Config.allow_word("fuck")
         expect(described_class.filter(string: string)).to eq("fuck ****")
       end
@@ -112,7 +112,7 @@ RSpec.describe NaughtyWords::Base do
       end
 
       it "handles multiple overrides" do
-        string = "fuck shit cunt"  # All in deny list
+        string = "fuck shit cunt" # All in deny list
         NaughtyWords::Config.allow_word("fuck")
         NaughtyWords::Config.allow_word("shit")
         expect(described_class.filter(string: string)).to eq("fuck shit ****")

@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 require_relative "lib/naughty_words/version"
@@ -21,11 +20,11 @@ Gem::Specification.new do |spec|
 
   # Specify which files should be added to the gem when it is released.
   spec.files = Dir.glob(%w[
-    lib/**/*
-    README.md
-    LICENSE.txt
-    CHANGELOG.md
-  ])
+                          lib/**/*
+                          README.md
+                          LICENSE.txt
+                          CHANGELOG.md
+                        ])
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
@@ -35,8 +34,8 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "rspec", "~> 3.0"
   # NOTE: rubocop is declared in the Gemfile's :lint group instead. A gemspec
   # development dependency lands in the :development group, which would make
-  # BUNDLE_WITHOUT=lint a no-op and break the Ruby 3.1/3.2 CI jobs.
-  
+  # BUNDLE_WITHOUT=lint a no-op.
+
   # Optional dependencies for database integration
   spec.add_development_dependency "activerecord", ">= 5.0"
   spec.add_development_dependency "database_cleaner-active_record"

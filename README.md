@@ -46,7 +46,20 @@ NaughtyWords.filter(string: "fuck this")    # => "**** this"
 
 # Use custom replacement character
 NaughtyWords.filter(string: "fuck this", replacement: "@")  # => "@@@@ this"
+
+# Or replace words another way
+NaughtyWords.filter(string: "fuck this", strategy: :redacted)      # => "[redacted] this"
+NaughtyWords.filter(string: "fuck this", strategy: :first_letter)  # => "f*** this"
+NaughtyWords.filter(string: "fuck this", strategy: :grawlix)       # => "@#$% this"
+NaughtyWords.filter(string: "fuck this", strategy: ->(word) { "<#{word.length}>" })  # => "<4> this"
+
+# Allow or deny words for one call
+NaughtyWords.check(string: "fuck this", allow: ["fuck"])  # => false
+NaughtyWords.check(string: "hello bob", deny: ["bob"])    # => true
 ```
+
+`strategy:` takes precedence over `replacement:`. A custom one is called with
+each denied word as it was written, and its result is inserted as is.
 
 ## Configuration
 
@@ -88,7 +101,7 @@ NaughtyWords::Config.reset!
 |---|---|
 | `false` | Nothing: text is compared as written |
 | `:basic` (default) | Fullwidth letters (`ｆｕｃｋ`), zero-width characters and soft hyphens |
-| `:aggressive` | Leetspeak (`sh1t`, `$h!t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, accents (`fück`), repeated letters (`fuuuck`), and words with something between every letter (`f.u.c.k`, `f u c k`) |
+| `:aggressive` | Leetspeak (`sh1t`, `$h!t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, accents (`fück`), repeated letters (`fuuuck`), words with something between every letter (`f.u.c.k`, `f u c k`), and words of four or more letters split by single characters other than spaces (`fu.ck`) |
 
 Each level includes the ones above it, and applies to both `check` and `filter`.
 
@@ -97,9 +110,9 @@ with short custom words: denying `ass` makes `filter` mask the `a55` inside an I
 such as `b32a55cd`, and allowing repeats makes `check` flag the surname `Twatt`.
 Words under three letters are only matched as written.
 
-Not caught at any level: partly split words (`fu.ck`) and other forms of a word.
-The built-in list includes common forms (`fucked`); for your own words, add each
-form you want `check` to catch.
+Not caught at any level: words split by a space (`fu ck`) and other forms of a
+word. The built-in list includes common forms (`fucked`); for your own words, add
+each form you want `check` to catch.
 
 ## Database Integration
 
@@ -227,7 +240,11 @@ If you don't install the DB table, the gem will work using only the built-in lis
 
 ## Runtime Overrides
 
-Override word lists temporarily during runtime:
+To treat words differently for one user or request, pass `allow:` or `deny:` to
+`check`, `matches` or `filter`. They affect only that call.
+
+`Config` overrides apply to the whole process, including requests running at the
+same time in other threads, so set them when your application starts:
 
 ```ruby
 # Allow a word that's normally blocked
@@ -244,7 +261,6 @@ Overrides:
 - Take precedence over both built-in lists and database lists
 - Are case insensitive
 - Reset when your application restarts
-- Perfect for testing or temporary customizations
 
 ## How It Works
 
@@ -252,7 +268,6 @@ Overrides:
    - Finds denied words from runtime overrides, built-in lists (if enabled) and database lists (if present)
    - Ignores a denied word that lies entirely inside an allowed one, such as “shitake”
    - An allowed word never clears the rest of the text: `check(string: "shit, shitake")` is `true`
-
    - `matches` finds the same words as `check`, and returns them as they are
      listed: at `:aggressive`, `matches(string: "sh1t")` is `["shit"]`. Repeats
      are listed once, and where words overlap only the longest is returned
@@ -263,10 +278,12 @@ Overrides:
    - Handles special characters and spaces
 
 3) Priority order:
-   1. Runtime `allow_word` (highest)
-   2. Runtime `deny_word`
-   3. Built-in and database allow lists
-   4. Built-in and database deny lists (lowest)
+   1. `allow:` for the call (highest)
+   2. `deny:` for the call
+   3. Runtime `allow_word`
+   4. Runtime `deny_word`
+   5. Built-in and database allow lists
+   6. Built-in and database deny lists (lowest)
 
 4) Filtering details:
    - Replacement proceeds longest-to-shortest denied words.
@@ -276,7 +293,7 @@ Overrides:
      `filter(string: "shitake")` returns `"shitake"`. Only the allowed word
      itself is protected, so `"shit, shitake"` becomes `"****, shitake"`.
    - A runtime `deny_word` overrides the built-in and database allow lists; a
-     runtime `allow_word` overrides everything.
+     runtime `allow_word` overrides everything except `deny:` for the call.
    - `replacement:` is always treated as literal text, never as a regexp
      template, so values like `"\\0"` mask rather than expand.
 

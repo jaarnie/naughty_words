@@ -70,6 +70,18 @@ RSpec.describe "normalize_input" do
       expect(check("shiiitake", :aggressive)).to be false
     end
 
+    it "catches a word split in some places, if it stands alone" do
+      expect(filter("fu.ck, f-uck and sh*it", :aggressive)).to eq("*****, ***** and *****")
+      expect(check("fu.ck", :basic)).to be false
+    end
+
+    it "does not join ordinary text into a split word" do
+      ["push-it", "sh it", "5-hit combo", "fu--ck", "as.s"].each do |text|
+        expect(check(text, :aggressive)).to be(false), text
+        expect(filter(text, :aggressive)).to eq(text)
+      end
+    end
+
     it "does not read plain numbers as words" do
       NaughtyWords::Config.deny_word("ass")
       expect(check("room 455", :aggressive)).to be false

@@ -9,8 +9,8 @@ require_relative "naughty_words/base"
 module NaughtyWords
   class Error < StandardError; end
 
-  def self.configure
-    Config.configure { |config| yield(config) }
+  def self.configure(&block)
+    Config.configure(&block)
   end
 
   class << self
@@ -26,17 +26,20 @@ module NaughtyWords
       const_get(:WordList)
     end
 
-    def check(string:)
-      Base.profanity?(string: string)
+    # `allow` and `deny` are words to treat differently for this call only.
+    def check(string:, allow: [], deny: [])
+      Base.profanity?(string: string, allow: allow, deny: deny)
     end
 
     # The denied words found, as they are listed, in order of appearance.
-    def matches(string:)
-      Base.matches(string: string)
+    def matches(string:, allow: [], deny: [])
+      Base.matches(string: string, allow: allow, deny: deny)
     end
 
-    def filter(string:, replacement: "*")
-      Base.filter(string: string, replacement: replacement)
+    # `strategy` replaces `replacement`: :redacted, :first_letter, :grawlix, or
+    # anything with `call`, which is given each denied word as it was written.
+    def filter(string:, replacement: "*", strategy: nil, allow: [], deny: [])
+      Base.filter(string: string, replacement: replacement, strategy: strategy, allow: allow, deny: deny)
     end
 
     def show_list(list:, include_metadata: false)

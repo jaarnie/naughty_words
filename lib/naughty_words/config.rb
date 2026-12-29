@@ -22,7 +22,7 @@ module NaughtyWords
       def reset!
         @word_boundaries = true
         @use_built_in_lists = true
-        @minimum_severity = nil  # nil means check all severities
+        @minimum_severity = nil # nil means check all severities
         @normalize_input = :basic
         @cache_ttl = nil # nil means default_cache_ttl
         @allow_overrides = []
@@ -80,6 +80,7 @@ module NaughtyWords
       def allow_word(word)
         word = word.to_s.strip
         return if word.empty?
+
         @allow_overrides << word.downcase
         @allow_overrides.uniq!
       end
@@ -88,6 +89,7 @@ module NaughtyWords
       def deny_word(word)
         word = word.to_s.strip
         return if word.empty?
+
         @deny_overrides << word.downcase
         @deny_overrides.uniq!
       end

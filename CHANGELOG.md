@@ -1,14 +1,17 @@
 ## [Unreleased]
 
 ### Added
+- `check`, `matches` and `filter` take `allow:` and `deny:`, words to treat differently for that call only. Unlike `Config.allow_word`, they are safe to use per user or request.
+- `filter` takes `strategy:`: `:redacted`, `:first_letter`, `:grawlix`, or anything with `call`.
 - `NaughtyWords.matches(string:)` returns the denied words found in a string, for example to log why it was blocked.
 - `check` and `filter` remember words read from the database instead of querying it on every call. Changes made through the model apply at once in the same process, and within `Config.cache_ttl` seconds (default 60) in others. Set it to `0` to query every time, as before. It is off by default in Rails' test environment.
 - `NaughtyWords.reload!` forgets the remembered words, for changes that skip callbacks such as `insert_all` or raw SQL.
 
 ### Changed
-- `normalize_input = :aggressive` also catches repeated letters (`fuuuck`) and accents (`fück`).
+- `normalize_input = :aggressive` also catches repeated letters (`fuuuck`), accents (`fück`), and words split in some places (`fu.ck`).
 
 ### Fixed
+- `filter` no longer masks part of 28 more dictionary words, such as `twattle` and `washita`.
 - Database words work when the gem is loaded before ActiveRecord. They were silently ignored, and `NaughtyWords::WordList` was not a model.
 - The generated migration now runs on MySQL. It failed because MySQL does not allow a default on JSON columns; there, `metadata` is now `NULL` when not set.
 - `rails generate naughty_words:install` no longer creates `app/models/naughty_words/word_list.rb`. Rails always used the gem's own model, so changes to the generated copy were silently ignored. If you have that file, move any changes you still want into `config/initializers/naughty_words.rb` (see the README) and delete it.
