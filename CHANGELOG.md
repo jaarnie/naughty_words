@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
 ### Added
 - `check`, `matches` and `filter` take `allow:` and `deny:`, words to treat differently for that call only. Unlike `Config.allow_word`, they are safe to use per user or request.
 - `filter` takes `strategy:`: `:redacted`, `:first_letter`, `:grawlix`, or anything with `call`.
@@ -8,7 +10,8 @@
 - `NaughtyWords.reload!` forgets the remembered words, for changes that skip callbacks such as `insert_all` or raw SQL.
 
 ### Changed
-- `normalize_input = :aggressive` also catches repeated letters (`fuuuck`), accents (`fück`), and words split in some places (`fu.ck`).
+- A change to the database word list can take up to 60 seconds to reach other processes, because words are now remembered. Set `Config.cache_ttl = 0` to keep the old behaviour.
+- `normalize_input = :aggressive` also catches repeated letters (`fuuuck`), accents (`fück`), and words split in some places (`fu.ck`). `check` now flags the surname `Twatt` at that level; use `allow_word` if that matters to you.
 
 ### Fixed
 - `filter` no longer masks part of 28 more dictionary words, such as `twattle` and `washita`.
