@@ -120,6 +120,26 @@ RSpec.describe NaughtyWords::Base do
     end
   end
 
+  describe "built-in deny list" do
+    it "covers common forms of the words on it" do
+      %w[fucked fucks fuckin shits shitting assholes arseholes cunts twats wankers motherfucking].each do |word|
+        expect(described_class.profanity?(string: "you #{word}!")).to be(true), "expected #{word} to be denied"
+        expect(described_class.filter(string: word)).to eq("*" * word.length)
+      end
+    end
+
+    it "catches disguised forms at :aggressive" do
+      NaughtyWords::Config.normalize_input = :aggressive
+      expect(described_class.profanity?(string: "fuck3d")).to be true
+      expect(described_class.profanity?(string: "a$$h0les")).to be true
+    end
+
+    it "has no duplicates or blank entries" do
+      words = described_class.show_list(list: "deny")
+      expect(words).to eq(words.map { |word| word.strip.downcase }.uniq)
+    end
+  end
+
   describe ".profanity? allow list interaction" do
     it "is not cleared by an allowed word elsewhere in the string" do
       expect(described_class.profanity?(string: "fuck you, scunthorpe")).to be true
