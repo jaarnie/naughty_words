@@ -18,6 +18,11 @@ module NaughtyWords
       Base.profanity?(string: string)
     end
 
+    # The denied words found, as they are listed, in order of appearance.
+    def matches(string:)
+      Base.matches(string: string)
+    end
+
     def filter(string:, replacement: "*")
       Base.filter(string: string, replacement: replacement)
     end

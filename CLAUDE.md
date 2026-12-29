@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture
 
-The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, `configure`) and delegates to three collaborators that must be reasoned about together:
+The public API lives in `lib/naughty_words.rb` (`check`, `matches`, `filter`, `show_list`, `configure`) and delegates to three collaborators that must be reasoned about together:
 
 - **`NaughtyWords::Base`** (`lib/naughty_words/base.rb`) — all matching/filtering logic. The precedence in `profanity?` is load-bearing and `filter` follows it. An allowed word clears only denied matches lying entirely inside it, never the whole string. Highest first:
   1. Runtime allow overrides
@@ -32,13 +32,13 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
 
 ### Two matching modes
 
-`check` honors `Config.word_boundaries` (regex with non-alphanumeric anchors). `filter` deliberately does **not** — it always masks substring matches, sorted longest-first, so `filter` may mask a denied substring inside a word that `check` reports as clean (`fuckthis` → `****this`). Preserve this asymmetry when changing matching logic.
+`check` honors `Config.word_boundaries` (regex with non-alphanumeric anchors). `filter` deliberately does **not** — it always masks substring matches, sorted longest-first, so `filter` may mask a denied substring inside a word that `check` reports as clean (`fuckthis` → `****this`). Preserve this asymmetry when changing matching logic. `matches` follows `check`: it is empty exactly when `check` is false.
 
 `filter` leaves allowed words intact: a denied match is skipped when it lies **entirely** inside an occurrence of an allowed word (`shitake` stays, `shit, shitake` → `****, shitake`). A partial overlap is still masked. Precedence follows `profanity?`: words in `deny_overrides` are shielded only by `allow_overrides`, everything else by all allow lists. The shielded ranges are offsets into the original string, so a mask must always be exactly as long as the text it replaces.
 
 `show_list(include_metadata: true)` bypasses `use_built_in_lists` entirely: it returns `WordList.where(list_type: list)` (AR records only), silently omitting built-in words.
 
-Both modes find words through `Base#denied_ranges`, which asks each `NaughtyWords::View` (`lib/naughty_words/view.rb`) of the string for matches. `View#build_pattern` is the one place the regex is built; compiled patterns are cached per word, level and boundary setting, because compiling the `:aggressive` ones is slow.
+Both modes, and `matches`, find words through `Base#denied_matches`, which asks each `NaughtyWords::View` (`lib/naughty_words/view.rb`) of the string for matches. `View#build_pattern` is the one place the regex is built; compiled patterns are cached per word, level and boundary setting, because compiling the `:aggressive` ones is slow.
 
 `filter` masks through `NaughtyWords::Masker` (`lib/naughty_words/masker.rb`), which copies `replacement:` in character by character, so it is never interpreted as a regexp replacement template. Keep it that way — two-argument `gsub!` expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
 
