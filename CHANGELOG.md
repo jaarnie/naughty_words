@@ -8,6 +8,9 @@
 - With the new default, fullwidth words and words split by invisible characters are now caught. Set `normalize_input = false` to keep the old behaviour.
 - `filter` is much faster on long text containing many allowed words.
 
+### Fixed
+- `filter` no longer masks part of ordinary words and names such as `saltwater`, `smartwatch`, `swanky` and `Yamashita`. They are now on the built-in allow list.
+
 ## [2.1.0] - 2026-12-29
 
 ### Fixed

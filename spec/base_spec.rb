@@ -140,6 +140,32 @@ RSpec.describe NaughtyWords::Base do
     end
   end
 
+  describe "built-in allow list" do
+    it "keeps filter from damaging ordinary words that contain a denied one" do
+      text = "Saltwater smartwatches, swanky wristwatches, a mishit, Yamashita, a Wankel engine"
+
+      [false, :basic, :aggressive].each do |level|
+        NaughtyWords::Config.normalize_input = level
+        expect(described_class.filter(string: text)).to eq(text)
+        expect(described_class.profanity?(string: text)).to be false
+      end
+    end
+
+    it "has no entry that is itself denied" do
+      denied = described_class.show_list(list: "deny")
+      expect(described_class.show_list(list: "allow") & denied).to be_empty
+    end
+
+    # Allowing "snigger" would let the slur through in run-together text.
+    it "still masks a slur run together with the word before it" do
+      expect(described_class.filter(string: "thatsnigger")).to eq("thats******")
+    end
+
+    it "still masks the denied word on its own" do
+      expect(described_class.filter(string: "saltwater twat, swanky wank")).to eq("saltwater ****, swanky ****")
+    end
+  end
+
   describe ".profanity? allow list interaction" do
     it "is not cleared by an allowed word elsewhere in the string" do
       expect(described_class.profanity?(string: "fuck you, scunthorpe")).to be true
