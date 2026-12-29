@@ -20,10 +20,6 @@ module NaughtyWords
         )
       end
 
-      def copy_models
-        template "word_list.rb", "app/models/naughty_words/word_list.rb"
-      end
-
       def copy_initializer
         template "initializer.rb", "config/initializers/naughty_words.rb"
       end
