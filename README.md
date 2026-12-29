@@ -84,18 +84,18 @@ NaughtyWords::Config.reset!
 |---|---|
 | `false` | Nothing: text is compared as written |
 | `:basic` (default) | Fullwidth letters (`ｆｕｃｋ`), zero-width characters and soft hyphens |
-| `:aggressive` | Leetspeak (`sh1t`, `$h!t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, and words with something between every letter (`f.u.c.k`, `f u c k`) |
+| `:aggressive` | Leetspeak (`sh1t`, `$h!t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, accents (`fück`), repeated letters (`fuuuck`), and words with something between every letter (`f.u.c.k`, `f u c k`) |
 
 Each level includes the ones above it, and applies to both `check` and `filter`.
 
 `:aggressive` can mask text that only looks like a word. This is mostly a risk
 with short custom words: denying `ass` makes `filter` mask the `a55` inside an ID
-such as `b32a55cd`. Words under three letters are only matched as written.
+such as `b32a55cd`, and allowing repeats makes `check` flag the surname `Twatt`.
+Words under three letters are only matched as written.
 
-Not caught at any level: partly split words (`fu.ck`), repeated letters
-(`fuuuck`), accents (`fück`), and other forms of a word. The built-in list
-includes common ones (`fucked`); for your own words, add each form you want
-`check` to catch.
+Not caught at any level: partly split words (`fu.ck`) and other forms of a word.
+The built-in list includes common forms (`fucked`); for your own words, add each
+form you want `check` to catch.
 
 ## Database Integration
 
