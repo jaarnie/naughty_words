@@ -49,6 +49,7 @@ Both modes, and `matches`, find words through `Base#denied_matches`, which asks 
 - Allowed words only clear matches in the same view, so `shit.ake` cannot pass as `shitake`.
 - Views report ranges in the original string; `Normalizer.fold` keeps the mapping.
 - Leetspeak lives in the pattern, not the text, because `1` can be `i` or `l`. Listed words are never leet-decoded.
+- A repeated letter must appear at least as often as in the listed word, so denying `coon` does not catch `con`. Accents are dropped from the text, never from listed words.
 - Spelled-out words need a separator in every gap, so `push-it` is not a match.
 
 ### Database word cache
