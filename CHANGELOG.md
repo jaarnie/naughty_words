@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
 ### Added
 - `Config.normalize_input` controls how hard `check` and `filter` look for disguised words. `:basic`, the default, sees through fullwidth letters and invisible characters. `:aggressive` adds leetspeak (`sh1t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, and spelled-out words (`f.u.c.k`). `false` compares text as written, as before.
 - Common forms of the words on the built-in deny list, such as `fucked`, `shitting` and `assholes`. `check` now catches them, and `filter` masks the whole word instead of only its root (`******`, not `****ed`).
