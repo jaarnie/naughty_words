@@ -97,14 +97,13 @@ includes common ones (`fucked`); for your own words, add each form you want
 
 The gem can use a database (ActiveRecord) to store custom word lists.
 
-1) Install migration, model, and initializer (recommended):
+1) Install the migration and initializer (recommended):
 ```bash
 rails generate naughty_words:install
 ```
 
 This adds:
 - db/migrate/create_naughty_words_lists.rb
-- app/models/naughty_words/word_list.rb
 - config/initializers/naughty_words.rb
 
 2) Run the migration
@@ -185,6 +184,19 @@ NaughtyWords.configure { |c| c.minimum_severity = "medium" }
 NaughtyWords::WordList.by_severity("high").pluck(:word)
 NaughtyWords::WordList.by_severity("high").by_category("insults").pluck(:word)
 ```
+
+To add your own validations, scopes or methods to the model, reopen it in
+`config/initializers/naughty_words.rb`:
+
+```ruby
+NaughtyWords::WordList.class_eval do
+  validates :word, length: { minimum: 3 }
+end
+```
+
+Version 2.2.0 and earlier also generated `app/models/naughty_words/word_list.rb`.
+Rails never loaded it, so changes made there had no effect. Move any you still
+want into the initializer, then delete the file.
 
 If you don't install the DB table, the gem will work using only the built-in lists.
 

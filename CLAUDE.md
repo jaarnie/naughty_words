@@ -63,9 +63,9 @@ Both modes find words through `Base#denied_ranges`, which asks each `NaughtyWord
 
 ### Rails install generator
 
-`lib/generators/naughty_words/install/` provides `rails generate naughty_words:install`, which copies a migration, the `WordList` model, and an initializer into a host app. The shipped migration template already creates every column the gem can use — `word`, `list_type`, `category`, `severity`, `context`, `added_by`, `metadata` — plus a unique index on `[word, list_type]`. Host apps do not need to add any of them. `Base` reads each optional column only when present, so a leaner hand-rolled table still works.
+`lib/generators/naughty_words/install/` provides `rails generate naughty_words:install`, which copies a migration and an initializer into a host app. The shipped migration template already creates every column the gem can use — `word`, `list_type`, `category`, `severity`, `context`, `added_by`, `metadata` — plus a unique index on `[word, list_type]`. Host apps do not need to add any of them. `Base` reads each optional column only when present, so a leaner hand-rolled table still works.
 
-Note the generator also writes `app/models/naughty_words/word_list.rb`, a byte-for-byte duplicate of the gem's own `NaughtyWords::WordList`. Both define the same constant, so the two copies must be kept in sync, and under Zeitwerk the host app's autoloader and the gem's `require` depend on load order. Prefer editing the gem's copy and treat the template as a mirror.
+The generator deliberately does not write a model. It used to create `app/models/naughty_words/word_list.rb`, but the gem has already defined `NaughtyWords::WordList` by the time Rails autoloads, so that copy was silently ignored. Host apps customise the model by reopening it in the initializer.
 
 ## Conventions
 

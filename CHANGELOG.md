@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Fixed
+- `rails generate naughty_words:install` no longer creates `app/models/naughty_words/word_list.rb`. Rails always used the gem's own model, so changes to the generated copy were silently ignored. If you have that file, move any changes you still want into `config/initializers/naughty_words.rb` (see the README) and delete it.
+
 ## [2.2.0] - 2026-12-29
 
 ### Added
