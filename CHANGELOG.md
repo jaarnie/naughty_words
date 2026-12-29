@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Added
+- `NaughtyWords.matches(string:)` returns the denied words found in a string, for example to log why it was blocked.
 - `check` and `filter` remember words read from the database instead of querying it on every call. Changes made through the model apply at once in the same process, and within `Config.cache_ttl` seconds (default 60) in others. Set it to `0` to query every time, as before. It is off by default in Rails' test environment.
 - `NaughtyWords.reload!` forgets the remembered words, for changes that skip callbacks such as `insert_all` or raw SQL.
 

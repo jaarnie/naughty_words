@@ -10,7 +10,16 @@ module NaughtyWords
     class << self
       def profanity?(string:)
         validate_input!(string)
-        denied_ranges(string, word_boundaries: Config.word_boundaries).any?
+        denied_matches(string, word_boundaries: Config.word_boundaries).any?
+      end
+
+      # The listed words `profanity?` found, in order of appearance. Where they
+      # overlap, only the longest is reported, as in `filter`.
+      def matches(string:)
+        validate_input!(string)
+        found = denied_matches(string, word_boundaries: Config.word_boundaries)
+        words = found.reverse.to_h { |match| [match.range, match.word] }
+        Masker.longest(words.keys, string.length).sort_by(&:begin).map { |range| words[range].dup }.uniq
       end
 
       def filter(string:, replacement: "*")
@@ -18,7 +27,7 @@ module NaughtyWords
         validate_replacement!(replacement)
 
         # Deliberately ignores Config.word_boundaries: filter masks substrings.
-        Masker.mask(string, denied_ranges(string, word_boundaries: false), replacement)
+        Masker.mask(string, denied_matches(string, word_boundaries: false).map(&:range), replacement)
       end
 
       def show_list(list:, include_metadata: false)
@@ -44,31 +53,20 @@ module NaughtyWords
       # matches that lie entirely inside it, never the rest of the string, and
       # only within the same view: "shit.ake" must not pass as "shitake".
       # Runtime denies can only be cleared by runtime allows.
-      def denied_ranges(string, word_boundaries:)
+      def denied_matches(string, word_boundaries:)
         deny_words = deny_list_words
         allow_words = nil
 
         View.all(string, Config.normalize_input).flat_map do |view|
-          runtime_allowed = view.ranges(Config.allow_overrides, word_boundaries: word_boundaries)
-          denied = view.ranges(deny_words, word_boundaries: word_boundaries)
+          find = ->(words) { view.matches(words, word_boundaries: word_boundaries) }
+          runtime_allowed = find.call(Config.allow_overrides)
+          denied = find.call(deny_words)
           if denied.any?
             allow_words ||= allow_list_words
-            denied = unshielded(denied, runtime_allowed + view.ranges(allow_words, word_boundaries: word_boundaries))
+            denied = View.unshielded(denied, runtime_allowed + find.call(allow_words))
           end
-          runtime_denied = view.ranges(Config.deny_overrides, word_boundaries: word_boundaries)
-          denied + unshielded(runtime_denied, runtime_allowed)
-        end
-      end
-
-      def unshielded(ranges, shields)
-        # The furthest any shield starting at or before each position reaches.
-        # Avoids comparing every range with every shield on long input.
-        furthest = 0
-        reach = shields.sort_by(&:begin).map { |shield| [shield.begin, furthest = [furthest, shield.end].max] }
-
-        ranges.reject do |range|
-          after = reach.bsearch_index { |start, _| start > range.begin } || reach.length
-          after.positive? && reach[after - 1].last >= range.end
+          runtime_denied = find.call(Config.deny_overrides)
+          denied + View.unshielded(runtime_denied, runtime_allowed)
         end
       end
 

@@ -36,6 +36,10 @@ gem install naughty_words
 NaughtyWords.check(string: "hello world")  # => false
 NaughtyWords.check(string: "fuck this")    # => true
 
+# See which words were found, for example to log them
+NaughtyWords.matches(string: "fuck this shit")  # => ["fuck", "shit"]
+NaughtyWords.matches(string: "hello world")     # => []
+
 # Filter profanity from a string
 NaughtyWords.filter(string: "hello world")  # => "hello world"
 NaughtyWords.filter(string: "fuck this")    # => "**** this"
@@ -248,6 +252,10 @@ Overrides:
    - Finds denied words from runtime overrides, built-in lists (if enabled) and database lists (if present)
    - Ignores a denied word that lies entirely inside an allowed one, such as “shitake”
    - An allowed word never clears the rest of the text: `check(string: "shit, shitake")` is `true`
+
+   - `matches` finds the same words as `check`, and returns them as they are
+     listed: at `:aggressive`, `matches(string: "sh1t")` is `["shit"]`. Repeats
+     are listed once, and where words overlap only the longest is returned
 
 2) Word matching is:
    - Always case insensitive
