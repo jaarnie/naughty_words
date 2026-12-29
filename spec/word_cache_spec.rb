@@ -117,6 +117,23 @@ RSpec.describe NaughtyWords::WordCache do
     expect(lists).to eq([["blarg"], []])
   end
 
+  if ActiveRecord::Base.connection.adapter_name == "PostgreSQL"
+    it "keeps PostgreSQL schemas apart" do
+      connection = ActiveRecord::Base.connection
+      connection.execute("CREATE SCHEMA tenant_b")
+      connection.execute("CREATE TABLE tenant_b.naughty_words_lists (LIKE public.naughty_words_lists INCLUDING ALL)")
+      original = connection.schema_search_path
+      expect(flagged?("zork")).to be true
+
+      connection.schema_search_path = "tenant_b"
+      expect(flagged?("zork")).to be false
+      connection.schema_search_path = original
+      expect(flagged?("zork")).to be true
+    ensure
+      connection.schema_search_path = original
+    end
+  end
+
   it "does not remember a missing table" do
     connection = ActiveRecord::Base.connection
     allow(connection).to receive(:data_source_exists?).and_return(false)

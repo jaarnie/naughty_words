@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Open a console with the gem loaded: `bin/console`
 - Build the gem: `bundle exec rake build` (artifact lands in `pkg/`)
 
-The test suite spins up an in-memory SQLite ActiveRecord connection and creates `naughty_words_lists` in `spec/spec_helper.rb`, including the optional `category`, `severity`, `context`, `added_by`, and `metadata` columns. `Config.reset!` runs in a `before(:each)` hook, so individual examples can mutate config freely. DatabaseCleaner runs each example in a transaction.
+`spec/spec_helper.rb` connects to in-memory SQLite and creates `naughty_words_lists` by running the migration the install generator ships, so that template is tested too. To use another database, set `NAUGHTY_WORDS_TEST_DATABASE_URL` and install its optional group (`BUNDLE_WITH=postgresql` or `mysql`); the specs drop and empty the table. CI runs PostgreSQL and MySQL as well as SQLite. `Config.reset!` runs in a `before(:each)` hook, so individual examples can mutate config freely. DatabaseCleaner runs each example in a transaction.
 
 ## Architecture
 
