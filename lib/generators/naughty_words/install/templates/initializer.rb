@@ -15,4 +15,8 @@ NaughtyWords.configure do |config|
   # :aggressive adds leetspeak ("sh1t"), lookalike letters and spelled-out words
   # ("f.u.c.k"), at some risk of false positives. false turns it off.
   config.normalize_input = :basic
+
+  # Seconds to remember words read from the database (default: 60). Words changed
+  # in another process take up to this long to apply here. 0 turns it off.
+  # config.cache_ttl = 60
 end

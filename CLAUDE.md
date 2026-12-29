@@ -26,7 +26,7 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
   4. Deny lists: built-in (file, only if `Config.use_built_in_lists`) and DB
   Built-in lists are memoized in instance vars on the singleton class (`@deny_list_from_files`, `@allow_list_from_files`); changing the txt files at runtime won't take effect until process restart.
 
-- **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, `normalize_input`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
+- **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, `normalize_input`, `cache_ttl`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
 
 - **`NaughtyWords::WordList`** (`lib/naughty_words/word_list.rb`) — ActiveRecord model bound to `naughty_words_lists`, but only defined as a real AR class when `ActiveRecord::Base` is loaded. Otherwise a stub class with empty `deny_list`/`allow_list` is defined so the gem stays usable without ActiveRecord. `Base#db_table_available?` further guards every DB read with `data_source_exists?` and rescues all errors to `[]` — DB integration is strictly optional and failures must not surface to callers.
 
@@ -50,6 +50,16 @@ Both modes find words through `Base#denied_ranges`, which asks each `NaughtyWord
 - Views report ranges in the original string; `Normalizer.fold` keeps the mapping.
 - Leetspeak lives in the pattern, not the text, because `1` can be `i` or `l`. Listed words are never leet-decoded.
 - Spelled-out words need a separator in every gap, so `push-it` is not a match.
+
+### Database word cache
+
+`Base#words_from_db` reads through `NaughtyWords::WordCache` (`lib/naughty_words/word_cache.rb`). Rules covered in `spec/word_cache_spec.rb`:
+
+- The key is the relation's SQL plus the connection pool and schema search path, so severities, default scopes, shards and schemas never share a list. Do not simplify it to `[list_type, severity]`: that would leak words between tenants.
+- `WordList` clears the cache on save, destroy, commit and rollback.
+- A generation counter stops a slow query from storing words that predate a clear.
+- A missing table or a failed query is never remembered.
+- `cache_ttl` defaults to 0 under `Rails.env.test?`, because rolling back a test's outer transaction runs no callbacks.
 
 ### Severity filtering
 

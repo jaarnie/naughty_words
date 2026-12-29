@@ -9,9 +9,11 @@ module NaughtyWords
     # How hard to look for disguised words; see `normalize_input=`.
     NORMALIZE_LEVELS = %i[basic aggressive].freeze
 
+    DEFAULT_CACHE_TTL = 60
+
     class << self
       attr_accessor :word_boundaries, :use_built_in_lists
-      attr_reader :minimum_severity, :normalize_input, :allow_overrides, :deny_overrides
+      attr_reader :minimum_severity, :normalize_input, :cache_ttl, :allow_overrides, :deny_overrides
 
       def configure
         yield self
@@ -22,6 +24,7 @@ module NaughtyWords
         @use_built_in_lists = true
         @minimum_severity = nil  # nil means check all severities
         @normalize_input = :basic
+        @cache_ttl = default_cache_ttl
         @allow_overrides = []
         @deny_overrides = []
       end
@@ -57,6 +60,17 @@ module NaughtyWords
         @normalize_input = level
       end
 
+      # Seconds to remember words read from the database; 0, nil or false turns
+      # that off.
+      def cache_ttl=(value)
+        seconds = value || 0
+        unless seconds.is_a?(Numeric) && !seconds.negative?
+          raise ArgumentError, "Invalid cache_ttl #{value.inspect}. Must be a number of seconds, or 0 to disable"
+        end
+
+        @cache_ttl = seconds.to_f
+      end
+
       # override a word from the deny list to allow it
       def allow_word(word)
         word = word.to_s.strip
@@ -77,6 +91,15 @@ module NaughtyWords
         word = word.to_s.strip.downcase
         @allow_overrides.delete(word)
         @deny_overrides.delete(word)
+      end
+
+      private
+
+      # Off in Rails' test environment: rolling back the transaction around each
+      # test runs no callbacks, so words would leak from one test to the next.
+      def default_cache_ttl
+        testing = defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test?
+        testing ? 0 : DEFAULT_CACHE_TTL
       end
     end
 

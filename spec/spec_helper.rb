@@ -51,5 +51,6 @@ RSpec.configure do |config|
 
   config.before(:each) do
     NaughtyWords::Config.reset!
+    NaughtyWords.reload!
   end
 end
