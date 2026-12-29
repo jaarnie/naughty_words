@@ -188,9 +188,9 @@ Overrides:
 ## How It Works
 
 1) When checking/filtering text:
-   - First checks runtime overrides
-   - Then checks built-in lists (if enabled)
-   - Then checks database lists (if present)
+   - Finds denied words from runtime overrides, built-in lists (if enabled) and database lists (if present)
+   - Ignores a denied word that lies entirely inside an allowed one, such as “shitake”
+   - An allowed word never clears the rest of the text: `check(string: "shit, shitake")` is `true`
 
 2) Word matching is:
    - Always case insensitive
@@ -198,9 +198,10 @@ Overrides:
    - Handles special characters and spaces
 
 3) Priority order:
-   1. Runtime overrides (highest)
-   2. Built-in lists
-   3. Database lists (lowest)
+   1. Runtime `allow_word` (highest)
+   2. Runtime `deny_word`
+   3. Built-in and database allow lists
+   4. Built-in and database deny lists (lowest)
 
 4) Filtering details:
    - Replacement proceeds longest-to-shortest denied words.

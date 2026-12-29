@@ -19,13 +19,11 @@ The test suite spins up an in-memory SQLite ActiveRecord connection and creates 
 
 The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, `configure`) and delegates to three collaborators that must be reasoned about together:
 
-- **`NaughtyWords::Base`** (`lib/naughty_words/base.rb`) — all matching/filtering logic. The lookup order encoded in `profanity?` is the source of truth for precedence and is load-bearing:
-  1. Runtime allow overrides (short-circuits to false)
-  2. Runtime deny overrides (short-circuits to true)
-  3. Built-in allow list (file) — only consulted if `Config.use_built_in_lists`
-  4. DB allow list
-  5. Built-in deny list (file)
-  6. DB deny list
+- **`NaughtyWords::Base`** (`lib/naughty_words/base.rb`) — all matching/filtering logic. The precedence in `profanity?` is load-bearing and `filter` follows it. An allowed word clears only denied matches lying entirely inside it, never the whole string. Highest first:
+  1. Runtime allow overrides
+  2. Runtime deny overrides
+  3. Allow lists: built-in (file, only if `Config.use_built_in_lists`) and DB
+  4. Deny lists: built-in (file, only if `Config.use_built_in_lists`) and DB
   Built-in lists are memoized in instance vars on the singleton class (`@deny_list_from_files`, `@allow_list_from_files`); changing the txt files at runtime won't take effect until process restart.
 
 - **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
@@ -40,7 +38,7 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
 
 `show_list(include_metadata: true)` bypasses `use_built_in_lists` entirely: it returns `WordList.where(list_type: list)` (AR records only), silently omitting built-in words.
 
-`word_match?` builds its regex inline on every call; there is no separate pattern-builder method. Modify `word_match?` directly when changing matching logic.
+Both modes find words with `Masker.ranges`, which builds its regex inline on every call; `word_boundaries:` adds the anchors. Modify it there when changing matching logic.
 
 `filter` masks through `NaughtyWords::Masker` (`lib/naughty_words/masker.rb`), which uses the block form of `gsub!`, so `replacement:` is never interpreted as a regexp replacement template. Keep it that way — the two-argument form expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
 

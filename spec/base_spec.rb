@@ -120,6 +120,43 @@ RSpec.describe NaughtyWords::Base do
     end
   end
 
+  describe ".profanity? allow list interaction" do
+    it "is not cleared by an allowed word elsewhere in the string" do
+      expect(described_class.profanity?(string: "fuck you, scunthorpe")).to be true
+      expect(described_class.profanity?(string: "sex fuck")).to be true
+    end
+
+    it "is not cleared by a DB-allowed word elsewhere in the string" do
+      NaughtyWords::WordList.create!(word: "hello", list_type: "allow")
+      expect(described_class.profanity?(string: "hello fuck")).to be true
+      expect(described_class.profanity?(string: "hello")).to be false
+    end
+
+    it "is not cleared by a runtime-allowed word elsewhere in the string" do
+      NaughtyWords::Config.allow_word("fuck")
+      expect(described_class.profanity?(string: "fuck")).to be false
+      expect(described_class.profanity?(string: "fuck shit")).to be true
+    end
+
+    it "does not let an allowed word clear a runtime deny elsewhere in the string" do
+      NaughtyWords::Config.allow_word("hello")
+      NaughtyWords::Config.deny_word("blocked")
+      expect(described_class.profanity?(string: "hello blocked")).to be true
+    end
+
+    it "clears a denied word inside an allowed phrase" do
+      NaughtyWords::Config.allow_word("holy shit")
+      expect(described_class.profanity?(string: "holy shit")).to be false
+      expect(described_class.profanity?(string: "holy shit, shit")).to be true
+    end
+
+    it "protects allowed words without word boundaries" do
+      NaughtyWords::Config.word_boundaries = false
+      expect(described_class.profanity?(string: "shitake scunthorpe")).to be false
+      expect(described_class.profanity?(string: "shitake shit")).to be true
+    end
+  end
+
   describe ".filter" do
     context "with invalid input" do
       it "raises ArgumentError for nil input" do
