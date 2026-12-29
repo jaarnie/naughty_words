@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Fixed
+- `check` no longer passes a whole string because it contains an allowed word. `check(string: "fuck you, scunthorpe")` returned `false`; since "sex" is on the built-in allow list, adding it to any text bypassed the check. Allowed words, including those from `Config.allow_word`, now clear only themselves.
+
 ### Changed
 - `filter` now leaves allowed words intact when they contain a denied word. `filter(string: "shitake")` returns `"shitake"` instead of `"****ake"`, matching `check`. This applies to the built-in list, the database list and `Config.allow_word`. Denied words elsewhere in the string, or only partly overlapping an allowed word, are still masked.
 - `filter` now masks a word passed to `Config.deny_word` even if it is on the built-in or database allow list, matching `check`.

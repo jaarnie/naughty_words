@@ -8,18 +8,14 @@ module NaughtyWords
     class << self
       def profanity?(string:)
         validate_input!(string)
-        normalized_string = normalize_string(string)
 
-        return false if word_in_list?(normalized_string, Config.allow_overrides)
-        return true if word_in_list?(normalized_string, Config.deny_overrides)
+        runtime_allowed = matches(string, Config.allow_overrides)
+        return true if unshielded?(matches(string, Config.deny_overrides), runtime_allowed)
 
-        return false if Config.use_built_in_lists && word_in_list?(normalized_string, allow_list_from_files)
-        return false if word_in_list?(normalized_string, allow_list_from_db)
+        denied = matches(string, deny_list_words)
+        return false if denied.empty?
 
-        return true if Config.use_built_in_lists && word_in_list?(normalized_string, deny_list_from_files)
-        return true if word_in_list?(normalized_string, deny_list_from_db)
-
-        false
+        unshielded?(denied, runtime_allowed + matches(string, allow_list_words))
       end
 
       def filter(string:, replacement: "*")
@@ -57,10 +53,14 @@ module NaughtyWords
       # The deny pool `filter` masks, longest first so that a longer denied word
       # is replaced before any shorter one nested inside it.
       def words_to_filter
-        words = Config.deny_overrides.dup
-        words += deny_list_from_files if Config.use_built_in_lists
-        words += deny_list_from_db
+        words = Config.deny_overrides + deny_list_words
         words.reject(&:empty?).uniq.sort_by(&:length).reverse
+      end
+
+      def deny_list_words
+        words = deny_list_from_db
+        words += deny_list_from_files if Config.use_built_in_lists
+        words
       end
 
       def allow_list_words
@@ -115,22 +115,14 @@ module NaughtyWords
         raise Error, "Failed to read list: #{e.message}"
       end
 
-      def word_in_list?(string, list)
-        list.any? do |word|
-          normalized_word = normalize_string(word)
-          word_match?(string, normalized_word)
-        end
+      def matches(string, words)
+        Masker.ranges(string, words, word_boundaries: Config.word_boundaries)
       end
 
-      def normalize_string(str)
-        str.downcase
-      end
-
-      def word_match?(string, word)
-        pattern = Config.word_boundaries ? 
-          /(?:^|[^a-zA-Z0-9])#{Regexp.escape(word)}(?:$|[^a-zA-Z0-9])/i : 
-          /#{Regexp.escape(word)}/i
-        string.match?(pattern)
+      # An allowed word only clears denied matches that lie entirely inside it,
+      # never the rest of the string.
+      def unshielded?(denied, shields)
+        denied.any? { |range| !Masker.shielded?(range, shields) }
       end
 
       def validate_input!(string)
