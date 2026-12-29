@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
 ### Fixed
 - `check` no longer passes a whole string because it contains an allowed word. `check(string: "fuck you, scunthorpe")` returned `false`; since "sex" is on the built-in allow list, adding it to any text bypassed the check. Allowed words, including those from `Config.allow_word`, now clear only themselves.
 
