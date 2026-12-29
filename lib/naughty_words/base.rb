@@ -2,34 +2,22 @@
 
 require_relative "config"
 require_relative "masker"
+require_relative "view"
 
 module NaughtyWords
   class Base
     class << self
       def profanity?(string:)
         validate_input!(string)
-
-        runtime_allowed = matches(string, Config.allow_overrides)
-        return true if unshielded?(matches(string, Config.deny_overrides), runtime_allowed)
-
-        denied = matches(string, deny_list_words)
-        return false if denied.empty?
-
-        unshielded?(denied, runtime_allowed + matches(string, allow_list_words))
+        denied_ranges(string, word_boundaries: Config.word_boundaries).any?
       end
 
       def filter(string:, replacement: "*")
         validate_input!(string)
         validate_replacement!(replacement)
-        # Masks are always as long as the text they replace, so these offsets
-        # into the original string stay valid as the copy is masked.
-        runtime_allowed = Masker.ranges(string, Config.allow_overrides)
-        allowed = runtime_allowed + Masker.ranges(string, allow_list_words)
 
-        words_to_filter.each_with_object(string.dup) do |word, result|
-          shields = Config.deny_overrides.include?(word) ? runtime_allowed : allowed
-          Masker.mask!(result, word, replacement, shields)
-        end
+        # Deliberately ignores Config.word_boundaries: filter masks substrings.
+        Masker.mask(string, denied_ranges(string, word_boundaries: false), replacement)
       end
 
       def show_list(list:, include_metadata: false)
@@ -50,11 +38,36 @@ module NaughtyWords
 
       private
 
-      # The deny pool `filter` masks, longest first so that a longer denied word
-      # is replaced before any shorter one nested inside it.
-      def words_to_filter
-        words = Config.deny_overrides + deny_list_words
-        words.reject(&:empty?).uniq.sort_by(&:length).reverse
+      # Where denied words occur in `string`. An allowed word only clears denied
+      # matches that lie entirely inside it, never the rest of the string, and
+      # only within the same view: "shit.ake" must not pass as "shitake".
+      # Runtime denies can only be cleared by runtime allows.
+      def denied_ranges(string, word_boundaries:)
+        deny_words = deny_list_words
+        allow_words = nil
+
+        View.all(string, Config.normalize_input).flat_map do |view|
+          runtime_allowed = view.ranges(Config.allow_overrides, word_boundaries: word_boundaries)
+          denied = view.ranges(deny_words, word_boundaries: word_boundaries)
+          if denied.any?
+            allow_words ||= allow_list_words
+            denied = unshielded(denied, runtime_allowed + view.ranges(allow_words, word_boundaries: word_boundaries))
+          end
+          runtime_denied = view.ranges(Config.deny_overrides, word_boundaries: word_boundaries)
+          denied + unshielded(runtime_denied, runtime_allowed)
+        end
+      end
+
+      def unshielded(ranges, shields)
+        # The furthest any shield starting at or before each position reaches.
+        # Avoids comparing every range with every shield on long input.
+        furthest = 0
+        reach = shields.sort_by(&:begin).map { |shield| [shield.begin, furthest = [furthest, shield.end].max] }
+
+        ranges.reject do |range|
+          after = reach.bsearch_index { |start, _| start > range.begin } || reach.length
+          after.positive? && reach[after - 1].last >= range.end
+        end
       end
 
       def deny_list_words
@@ -113,16 +126,6 @@ module NaughtyWords
         raise Error, "List file not found: #{path}"
       rescue IOError => e
         raise Error, "Failed to read list: #{e.message}"
-      end
-
-      def matches(string, words)
-        Masker.ranges(string, words, word_boundaries: Config.word_boundaries)
-      end
-
-      # An allowed word only clears denied matches that lie entirely inside it,
-      # never the rest of the string.
-      def unshielded?(denied, shields)
-        denied.any? { |range| !Masker.shielded?(range, shields) }
       end
 
       def validate_input!(string)

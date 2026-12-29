@@ -10,4 +10,9 @@ NaughtyWords.configure do |config|
   # Optional: only consider DB deny words at or above this severity.
   # One of: "high", "medium", "low"; nil means all severities.
   config.minimum_severity = nil
+
+  # How hard to look for disguised words (default: :basic).
+  # :aggressive adds leetspeak ("sh1t"), lookalike letters and spelled-out words
+  # ("f.u.c.k"), at some risk of false positives. false turns it off.
+  config.normalize_input = :basic
 end

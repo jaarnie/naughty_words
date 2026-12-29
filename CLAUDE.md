@@ -26,7 +26,7 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
   4. Deny lists: built-in (file, only if `Config.use_built_in_lists`) and DB
   Built-in lists are memoized in instance vars on the singleton class (`@deny_list_from_files`, `@allow_list_from_files`); changing the txt files at runtime won't take effect until process restart.
 
-- **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
+- **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, `normalize_input`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
 
 - **`NaughtyWords::WordList`** (`lib/naughty_words/word_list.rb`) — ActiveRecord model bound to `naughty_words_lists`, but only defined as a real AR class when `ActiveRecord::Base` is loaded. Otherwise a stub class with empty `deny_list`/`allow_list` is defined so the gem stays usable without ActiveRecord. `Base#db_table_available?` further guards every DB read with `data_source_exists?` and rescues all errors to `[]` — DB integration is strictly optional and failures must not surface to callers.
 
@@ -38,9 +38,18 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
 
 `show_list(include_metadata: true)` bypasses `use_built_in_lists` entirely: it returns `WordList.where(list_type: list)` (AR records only), silently omitting built-in words.
 
-Both modes find words with `Masker.ranges`, which builds its regex inline on every call; `word_boundaries:` adds the anchors. Modify it there when changing matching logic.
+Both modes find words through `Base#denied_ranges`, which asks each `NaughtyWords::View` (`lib/naughty_words/view.rb`) of the string for matches. `View#build_pattern` is the one place the regex is built; compiled patterns are cached per word, level and boundary setting, because compiling the `:aggressive` ones is slow.
 
-`filter` masks through `NaughtyWords::Masker` (`lib/naughty_words/masker.rb`), which uses the block form of `gsub!`, so `replacement:` is never interpreted as a regexp replacement template. Keep it that way — the two-argument form expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
+`filter` masks through `NaughtyWords::Masker` (`lib/naughty_words/masker.rb`), which copies `replacement:` in character by character, so it is never interpreted as a regexp replacement template. Keep it that way — two-argument `gsub!` expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
+
+### Normalization
+
+`Config.normalize_input` (`false | :basic | :aggressive`) decides which views are searched: the string as written, plus one for each level up to the chosen one. Results are combined, so a higher level can only add matches; folding alone would lose some (`fuck™` folds to `fuckTM`). Keep these rules, all covered in `spec/normalizer_spec.rb`:
+
+- Allowed words only clear matches in the same view, so `shit.ake` cannot pass as `shitake`.
+- Views report ranges in the original string; `Normalizer.fold` keeps the mapping.
+- Leetspeak lives in the pattern, not the text, because `1` can be `i` or `l`. Listed words are never leet-decoded.
+- Spelled-out words need a separator in every gap, so `push-it` is not a match.
 
 ### Severity filtering
 
