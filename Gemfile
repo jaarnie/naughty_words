@@ -17,6 +17,16 @@ group :development, :test do
   gem "ostruct", "~> 0.6"
 end
 
+# Only needed to run the specs against these databases, as CI does. Optional, so
+# a plain `bundle install` needs no database client libraries.
+group :postgresql, optional: true do
+  gem "pg", "~> 1.5"
+end
+
+group :mysql, optional: true do
+  gem "trilogy", "~> 2.9"
+end
+
 # RuboCop 1.9x depends on prism, which requires Ruby >= 3.3 -- newer than the
 # gem itself supports. Isolating it means the test matrix can still run on
 # 3.1/3.2 with BUNDLE_WITHOUT=lint; linting happens once, on a recent Ruby.

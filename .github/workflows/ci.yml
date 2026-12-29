@@ -35,6 +35,58 @@ jobs:
 
       - run: bundle exec rake spec
 
+  # Database behaviour does not vary by Ruby version, so these run once each.
+  database:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL
+            group: postgresql
+            image: postgres:17
+            port: 5432
+            health: pg_isready -U postgres
+            url: postgresql://postgres@127.0.0.1:5432/naughty_words_test
+          - name: MySQL
+            group: mysql
+            image: mysql:8.4
+            port: 3306
+            # Over TCP: the image's setup server answers on the socket only.
+            health: mysqladmin ping -h 127.0.0.1
+            url: trilogy://root@127.0.0.1:3306/naughty_words_test
+    services:
+      database:
+        image: ${{ matrix.image }}
+        # Each image ignores the other's variables. These databases are
+        # throwaway and only reachable from this job.
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: naughty_words_test
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: naughty_words_test
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      BUNDLE_WITHOUT: lint
+      BUNDLE_WITH: ${{ matrix.group }}
+      NAUGHTY_WORDS_TEST_DATABASE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - run: bundle exec rake spec
+
   lint:
     name: RuboCop
     runs-on: ubuntu-latest

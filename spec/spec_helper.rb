@@ -2,29 +2,24 @@
 
 require "bundler/setup"
 require "active_record"
-require "sqlite3"
 require "database_cleaner-active_record"
+require "erb"
 
+# Not DATABASE_URL, which may point at a real app's database: the specs drop and
+# empty the word list table.
 ActiveRecord::Base.establish_connection(
-  adapter: "sqlite3",
-  database: ":memory:"
+  ENV.fetch("NAUGHTY_WORDS_TEST_DATABASE_URL", "sqlite3::memory:")
 )
 
-ActiveRecord::Schema.define do
-  create_table :naughty_words_lists do |t|
-    t.string :word, null: false
-    t.string :list_type, null: false
-    t.string :category
-    t.string :severity
-    t.text :context
-    t.string :added_by
-    t.json :metadata, default: {}
-    t.timestamps
+# Run the migration the install generator ships, so the specs cover it too.
+template = File.expand_path(
+  "../lib/generators/naughty_words/install/templates/create_naughty_words_lists.rb", __dir__
+)
+eval(ERB.new(File.read(template)).result, TOPLEVEL_BINDING, template) # rubocop:disable Security/Eval
 
-    t.index [:word, :list_type], unique: true
-    t.index :category
-    t.index :severity
-  end
+ActiveRecord::Migration.suppress_messages do
+  ActiveRecord::Base.connection.drop_table(:naughty_words_lists, if_exists: true)
+  CreateNaughtyWordsLists.new.migrate(:up)
 end
 
 require "naughty_words"
