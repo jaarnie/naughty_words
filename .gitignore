@@ -12,3 +12,6 @@
 .claude/
 *.gem
 /plan.md
+
+# CI tests the newest release of each older ActiveRecord
+/gemfiles/*.lock

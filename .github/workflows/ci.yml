@@ -87,6 +87,27 @@ jobs:
 
       - run: bundle exec rake spec
 
+  # The main Gemfile covers ActiveRecord 8. The lockfiles of these older ones
+  # are not committed, so each run tests the newest patch release.
+  activerecord:
+    name: ActiveRecord ${{ matrix.activerecord }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        activerecord: ["7.1", "7.2"]
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/activerecord_${{ matrix.activerecord }}.gemfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - run: bundle exec rake spec
+
   lint:
     name: RuboCop
     runs-on: ubuntu-latest
