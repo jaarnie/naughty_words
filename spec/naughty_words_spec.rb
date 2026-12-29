@@ -81,8 +81,8 @@ RSpec.describe NaughtyWords do
         )
 
         high_severity_insults = NaughtyWords::WordList.by_severity("high")
-                                                     .by_category("insults")
-                                                     .pluck(:word)
+                                                      .by_category("insults")
+                                                      .pluck(:word)
 
         expect(high_severity_insults).to include("insult_word")
         expect(high_severity_insults).not_to include("bad_word")

@@ -27,9 +27,8 @@ group :mysql, optional: true do
   gem "trilogy", "~> 2.9"
 end
 
-# RuboCop 1.9x depends on prism, which requires Ruby >= 3.3 -- newer than the
-# gem itself supports. Isolating it means the test matrix can still run on
-# 3.1/3.2 with BUNDLE_WITHOUT=lint; linting happens once, on a recent Ruby.
+# Separate so the CI test jobs can skip it with BUNDLE_WITHOUT=lint; linting
+# happens once, in its own job.
 group :lint do
   gem "rubocop", "~> 1.21"
 end

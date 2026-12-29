@@ -26,25 +26,38 @@ module NaughtyWords
     # folding off here matters: with it, compiling is many times slower.
     SEPARATOR = "(?-i:[^\\p{L}\\p{N}]){1,3}"
 
+    # What may sit in some of the gaps of a split word ("fu.ck").
+    SPLIT = "(?-i:[^\\p{L}\\p{N}\\s])?"
+
     # Shorter words are too easily hit by accident once disguises are allowed.
     MIN_DISGUISED_LENGTH = 3
+    MIN_SPLIT_LENGTH = 4
 
     module_function
 
-    # NFKC with invisible characters removed. `spans[i]` is the [begin, end)
-    # position in `string` that character `i` of the returned text came from.
+    # NFKC with invisible characters removed; with `confusables`, lookalike
+    # letters become Latin ones and accents are dropped too. `spans[i]` is the
+    # [begin, end) position in `string` that character `i` of the returned text
+    # came from.
     def fold(string, confusables: false)
       text = +""
       spans = []
       position = 0
       utf8(string).each_grapheme_cluster do |cluster|
         folded = fold_word(cluster)
-        folded = folded.gsub(/[^\x00-\x7F]/) { |char| CONFUSABLES.fetch(char.downcase, char) } if confusables
+        folded = latinize(folded) if confusables
         text << folded
         spans.concat([[position, position + cluster.length]] * folded.length)
         position += cluster.length
       end
       [text, spans]
+    end
+
+    def latinize(text)
+      return text if text.ascii_only?
+
+      text.gsub(/[^\x00-\x7F]/) { |char| CONFUSABLES.fetch(char.downcase, char) }
+          .unicode_normalize(:nfd).gsub(/\p{Mn}/, "")
     end
 
     def fold_word(word)
@@ -57,17 +70,41 @@ module NaughtyWords
       string.encode(Encoding::UTF_8)
     end
 
-    # Matches `word` written with leetspeak, with "*" for an inner vowel, or
-    # with something between *every* letter. Requiring every gap keeps "push-it"
-    # from matching "shit"; requiring the ends to be free keeps "of a game" from
-    # matching a three-letter word, even in `filter`, which matches substrings.
+    # Matches `word` written with leetspeak, with "*" for an inner vowel, with
+    # letters repeated ("fuuuck"), or taken apart by other characters.
     def disguised_source(word)
-      letters = word.downcase.scan(/[\p{L}\p{N}]/)
+      word = word.downcase
+      letters = word.scan(/[\p{L}\p{N}]/)
       return Regexp.escape(word) if letters.length < MIN_DISGUISED_LENGTH
 
-      joined = letter_sources(word.downcase.chars).join
-      spelled_out = letter_sources(letters).join(SEPARATOR)
-      "(?:#{joined}|(?-i:(?<![\\p{L}\\p{N}]))#{spelled_out}(?-i:(?![\\p{L}\\p{N}])))"
+      apart = [letter_sources(letters).join(SEPARATOR)]
+      apart << split_source(letters) if letters.length >= MIN_SPLIT_LENGTH
+      "(?:#{joined_source(word)}|(?-i:(?<![\\p{L}\\p{N}]))(?:#{apart.join("|")})(?-i:(?![\\p{L}\\p{N}])))"
+    end
+
+    # Only some letters apart ("fu.ck"). Both this and spelled-out words must
+    # stand alone, even in `filter`, which matches substrings: that keeps
+    # "push-it" from matching "shit" and "of a game" from matching a three-letter
+    # word. Splitting is common in ordinary text, so here a space does not count,
+    # and neither does leetspeak: "5-hit" is not a disguise.
+    def split_source(letters)
+      letters.map { |letter| Regexp.escape(letter) }.join(SPLIT)
+    end
+
+    # A letter may be repeated more often than the word has it, never less, so
+    # denying "coon" does not catch "con". Only the letter itself repeats, not
+    # its leetspeak. Both that and the lookbehind, which starts a match at the
+    # first of a run, keep matching time linear.
+    def joined_source(word)
+      sources = letter_sources(word.chars)
+      word.chars.each_with_index.chunk_while { |(one, _), (other, _)| one == other }.map do |run|
+        char, index = run.first
+        next sources[index] unless char.match?(/\p{L}/)
+
+        letter = Regexp.escape(char)
+        start = index.zero? ? "(?<!#{letter})" : ""
+        "(?:#{start}#{letter}{#{run.length},}|#{run.map { |_, at| sources[at] }.join})"
+      end.join
     end
 
     def letter_sources(chars)

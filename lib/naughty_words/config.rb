@@ -13,7 +13,7 @@ module NaughtyWords
 
     class << self
       attr_accessor :word_boundaries, :use_built_in_lists
-      attr_reader :minimum_severity, :normalize_input, :cache_ttl, :allow_overrides, :deny_overrides
+      attr_reader :minimum_severity, :normalize_input, :allow_overrides, :deny_overrides
 
       def configure
         yield self
@@ -22,9 +22,9 @@ module NaughtyWords
       def reset!
         @word_boundaries = true
         @use_built_in_lists = true
-        @minimum_severity = nil  # nil means check all severities
+        @minimum_severity = nil # nil means check all severities
         @normalize_input = :basic
-        @cache_ttl = default_cache_ttl
+        @cache_ttl = nil # nil means default_cache_ttl
         @allow_overrides = []
         @deny_overrides = []
       end
@@ -60,6 +60,11 @@ module NaughtyWords
         @normalize_input = level
       end
 
+      # Worked out when read, because Rails may be loaded after this gem.
+      def cache_ttl
+        @cache_ttl || default_cache_ttl
+      end
+
       # Seconds to remember words read from the database; 0, nil or false turns
       # that off.
       def cache_ttl=(value)
@@ -75,6 +80,7 @@ module NaughtyWords
       def allow_word(word)
         word = word.to_s.strip
         return if word.empty?
+
         @allow_overrides << word.downcase
         @allow_overrides.uniq!
       end
@@ -83,6 +89,7 @@ module NaughtyWords
       def deny_word(word)
         word = word.to_s.strip
         return if word.empty?
+
         @deny_overrides << word.downcase
         @deny_overrides.uniq!
       end

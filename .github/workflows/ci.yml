@@ -21,9 +21,8 @@ jobs:
         # 2029-03). Keep the floor in step with `required_ruby_version`.
         ruby: ["3.3", "3.4", "4.0"]
     env:
-      # RuboCop 1.9x depends on prism, which requires Ruby >= 3.3, so
-      # installing it would break this job on 3.1/3.2. Linting is a separate
-      # job; the Rakefile skips the task when this group is absent.
+      # Linting is a separate job; the Rakefile skips the task when this group
+      # is absent.
       BUNDLE_WITHOUT: lint
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +76,27 @@ jobs:
       BUNDLE_WITHOUT: lint
       BUNDLE_WITH: ${{ matrix.group }}
       NAUGHTY_WORDS_TEST_DATABASE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - run: bundle exec rake spec
+
+  # The main Gemfile covers ActiveRecord 8. The lockfiles of these older ones
+  # are not committed, so each run tests the newest patch release.
+  activerecord:
+    name: ActiveRecord ${{ matrix.activerecord }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        activerecord: ["7.1", "7.2"]
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/activerecord_${{ matrix.activerecord }}.gemfile
     steps:
       - uses: actions/checkout@v4
 

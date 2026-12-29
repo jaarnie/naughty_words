@@ -5,9 +5,8 @@ require "rspec/core/rake_task"
 
 RSpec::Core::RakeTask.new(:spec)
 
-# RuboCop lives in the :lint bundle group because it needs a newer Ruby than
-# this gem supports (see Gemfile). When that group is not installed -- the CI
-# test matrix on Ruby 3.1/3.2 -- skip the task instead of failing to load.
+# RuboCop is in the :lint bundle group, which the CI test jobs do not install.
+# Skip its task there instead of failing to load.
 begin
   require "rubocop/rake_task"
 
