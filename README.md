@@ -89,8 +89,9 @@ with short custom words: denying `ass` makes `filter` mask the `a55` inside an I
 such as `b32a55cd`. Words under three letters are only matched as written.
 
 Not caught at any level: partly split words (`fu.ck`), repeated letters
-(`fuuuck`), accents (`fück`), and other forms of a word (`fucked`), which need
-their own list entry to be caught by `check`.
+(`fuuuck`), accents (`fück`), and other forms of a word. The built-in list
+includes common ones (`fucked`); for your own words, add each form you want
+`check` to catch.
 
 ## Database Integration
 
