@@ -20,7 +20,18 @@ module NaughtyWords
 
       before_save :normalize_word
 
+      # On save as well as commit, so the transaction making a change sees it;
+      # on rollback, so words read during it are forgotten again.
+      after_save :clear_word_cache
+      after_destroy :clear_word_cache
+      after_commit :clear_word_cache
+      after_rollback :clear_word_cache
+
       private
+
+      def clear_word_cache
+        WordCache.clear
+      end
 
       def normalize_word
         self.word = word.strip.downcase if word.present?

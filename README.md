@@ -68,6 +68,10 @@ NaughtyWords.configure do |config|
   # How hard to look for disguised words (default: :basic)
   # One of: false, :basic, :aggressive. See "Disguised words" below.
   config.normalize_input = :basic
+
+  # Seconds to remember words read from the database (default: 60; 0 in Rails'
+  # test environment). 0 queries on every call. See "Caching" below.
+  config.cache_ttl = 60
 end
 
 # For tests or to return to defaults
@@ -197,6 +201,23 @@ end
 Version 2.2.0 and earlier also generated `app/models/naughty_words/word_list.rb`.
 Rails never loaded it, so changes made there had no effect. Move any you still
 want into the initializer, then delete the file.
+
+### Caching
+
+Words read from the database are remembered, so `check` and `filter` do not
+query it on every call.
+
+- Changes made through the model apply at once in the process that made them.
+- Other processes, such as your other web and job workers, pick them up within
+  `cache_ttl` seconds. A newly denied word can take up to a minute to apply
+  everywhere.
+- `insert_all`, `update_all`, `delete_all` and raw SQL skip callbacks. Call
+  `NaughtyWords.reload!` afterwards to apply them at once in that process.
+- In tests outside Rails that roll back a transaction after each example, set
+  `cache_ttl = 0` or call `NaughtyWords.reload!` between examples.
+- If you switch MySQL databases on one connection (`USE other_db`), set
+  `cache_ttl = 0`: the lists cannot be told apart. Rails shards, PostgreSQL
+  schemas and default scopes are kept separate.
 
 If you don't install the DB table, the gem will work using only the built-in lists.
 

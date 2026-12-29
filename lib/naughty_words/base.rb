@@ -3,6 +3,7 @@
 require_relative "config"
 require_relative "masker"
 require_relative "view"
+require_relative "word_cache"
 
 module NaughtyWords
   class Base
@@ -32,7 +33,8 @@ module NaughtyWords
           words = []
           words += (list == "deny" ? deny_list_from_files : allow_list_from_files) if Config.use_built_in_lists
           words += (list == "deny" ? deny_list_from_db : allow_list_from_db)
-          words
+          # Copies, so callers cannot change the remembered lists.
+          words.map(&:dup)
         end
       end
 
@@ -91,7 +93,7 @@ module NaughtyWords
       end
 
       def deny_list_from_db
-        return [] unless db_table_available?
+        return [] unless defined?(ActiveRecord::Base)
         query = WordList.deny_list
 
         # Config validates minimum_severity on assignment. If an unknown value
@@ -100,16 +102,20 @@ module NaughtyWords
         min_index = Config.minimum_severity && Config::SEVERITIES.index(Config.minimum_severity)
         query = query.where(severity: Config::SEVERITIES[0..min_index]) if min_index
 
-        query.pluck(:word)
+        words_from_db(query)
       rescue StandardError
         []
       end
 
       def allow_list_from_db
-        return [] unless db_table_available?
-        WordList.allow_list.pluck(:word)
+        return [] unless defined?(ActiveRecord::Base)
+        words_from_db(WordList.allow_list)
       rescue StandardError
         []
+      end
+
+      def words_from_db(relation)
+        WordCache.fetch(relation, ttl: Config.cache_ttl) { db_table_available? }
       end
 
       def deny_list_path

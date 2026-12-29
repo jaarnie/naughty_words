@@ -2,6 +2,7 @@
 
 require_relative "naughty_words/version"
 require_relative "naughty_words/config"
+require_relative "naughty_words/word_cache"
 require_relative "naughty_words/word_list"
 require_relative "naughty_words/base"
 
@@ -23,6 +24,13 @@ module NaughtyWords
 
     def show_list(list:, include_metadata: false)
       Base.show_list(list: list, include_metadata: include_metadata)
+    end
+
+    # Forget words remembered from the database. Only needed after changes that
+    # skip callbacks, such as insert_all, update_all, delete_all or raw SQL.
+    def reload!
+      WordCache.clear
+      nil
     end
   end
 end
