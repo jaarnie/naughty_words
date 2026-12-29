@@ -142,16 +142,11 @@ RSpec.describe NaughtyWords do
       expect(NaughtyWords.filter(string: "fuckthis")).to eq("****this")
     end
 
-    it "check respects the allow list; filter still masks the denied substring within the allowed word" do
-      # 'scunthorpe' is allow-listed; 'cunt' (positions 1-4) is denied — filter masks the substring
-      expect(NaughtyWords.check(string: "scunthorpe")).to eq(false)
-      expect(NaughtyWords.filter(string: "scunthorpe")).to eq("s****horpe")
-    end
-
-    it "filter masks deny-list substrings inside allow-listed words" do
-      # 'shitake' is in the allow list; 'shit' is denied — substring is still masked by filter
-      expect(NaughtyWords.check(string: "shitake mushrooms")).to eq(false)
-      expect(NaughtyWords.filter(string: "shitake mushrooms")).to eq("****ake mushrooms")
+    it "both leave allow-listed words containing a denied substring alone" do
+      ["scunthorpe", "shitake mushrooms"].each do |string|
+        expect(NaughtyWords.check(string: string)).to eq(false)
+        expect(NaughtyWords.filter(string: string)).to eq(string)
+      end
     end
   end
 end

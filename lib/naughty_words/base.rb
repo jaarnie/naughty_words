@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "config"
+require_relative "masker"
 
 module NaughtyWords
   class Base
@@ -24,18 +25,15 @@ module NaughtyWords
       def filter(string:, replacement: "*")
         validate_input!(string)
         validate_replacement!(replacement)
-        result = string.dup
+        # Masks are always as long as the text they replace, so these offsets
+        # into the original string stay valid as the copy is masked.
+        runtime_allowed = Masker.ranges(string, Config.allow_overrides)
+        allowed = runtime_allowed + Masker.ranges(string, allow_list_words)
 
-        words_to_filter.each do |word|
-          next if word.empty?
-          mask = (replacement * word.length)[0, word.length]
-          # Block form: the return value is used verbatim. The two-argument form
-          # treats the replacement as a template, so a replacement containing
-          # "\\0" or "\\" would expand backreferences instead of masking.
-          result.gsub!(/#{Regexp.escape(word)}/i) { mask }
+        words_to_filter.each_with_object(string.dup) do |word, result|
+          shields = Config.deny_overrides.include?(word) ? runtime_allowed : allowed
+          Masker.mask!(result, word, replacement, shields)
         end
-
-        result
       end
 
       def show_list(list:, include_metadata: false)
@@ -57,17 +55,18 @@ module NaughtyWords
       private
 
       # The deny pool `filter` masks, longest first so that a longer denied word
-      # is replaced before any shorter one nested inside it. Allow lists are
-      # subtracted by exact match only -- they do not shield their substrings;
-      # see the README's "Filtering details".
+      # is replaced before any shorter one nested inside it.
       def words_to_filter
         words = Config.deny_overrides.dup
         words += deny_list_from_files if Config.use_built_in_lists
         words += deny_list_from_db
-        words -= Config.allow_overrides
-        words -= allow_list_from_files if Config.use_built_in_lists
-        words -= allow_list_from_db
-        words.sort_by(&:length).reverse
+        words.reject(&:empty?).uniq.sort_by(&:length).reverse
+      end
+
+      def allow_list_words
+        words = allow_list_from_db
+        words += allow_list_from_files if Config.use_built_in_lists
+        words
       end
 
       def deny_list_from_files

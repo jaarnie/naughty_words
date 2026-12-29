@@ -205,12 +205,12 @@ Overrides:
 4) Filtering details:
    - Replacement proceeds longest-to-shortest denied words.
    - Filtering masks any occurrence of denied words (case-insensitive), regardless of `word_boundaries`.
-   - Example: with boundaries on, `check` may pass for “scunthorpe”, but if “cunt” is denied, `filter` will still mask “cunt” inside “scunthorpe”.
-   - Allow lists remove a denied word from `filter` only on an exact match. An
-     allow-list entry does **not** shield its substrings: with the built-in
-     lists, `filter(string: "shitake")` returns `"****ake"` even though
-     `shitake` is allowed and `check(string: "shitake")` returns `false`.
-     Use `Config.allow_word("shit")` to stop a substring being masked.
+   - Example: with boundaries on, `check` passes “fuckthis”, but `filter` still returns `"****this"`.
+   - Allowed words are left intact, including any denied word inside them:
+     `filter(string: "shitake")` returns `"shitake"`. Only the allowed word
+     itself is protected, so `"shit, shitake"` becomes `"****, shitake"`.
+   - A runtime `deny_word` overrides the built-in and database allow lists; a
+     runtime `allow_word` overrides everything.
    - `replacement:` is always treated as literal text, never as a regexp
      template, so values like `"\\0"` mask rather than expand.
 

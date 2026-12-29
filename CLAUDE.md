@@ -34,15 +34,15 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
 
 ### Two matching modes
 
-`check` honors `Config.word_boundaries` (regex with non-alphanumeric anchors). `filter` deliberately does **not** — it always masks substring matches, sorted longest-first, so `filter` may mask a denied substring inside a word that `check` reports as clean (the README's "scunthorpe contains cunt" example). Preserve this asymmetry when changing matching logic.
+`check` honors `Config.word_boundaries` (regex with non-alphanumeric anchors). `filter` deliberately does **not** — it always masks substring matches, sorted longest-first, so `filter` may mask a denied substring inside a word that `check` reports as clean (`fuckthis` → `****this`). Preserve this asymmetry when changing matching logic.
 
-`filter` subtracts `allow_overrides`, the file allow list and the DB allow list from the deny pool, but **by exact string match only**. Because the allow lists exist to protect words that *contain* a denied substring, that subtraction never fires for the shipped lists (their intersection with the deny list is empty): `filter(string: "shitake")` still returns `"****ake"` while `check(string: "shitake")` returns `false`. Only `Config.allow_word("shit")` — allowing the denied word itself — keeps a substring from being masked. `spec/base_spec.rb` pins this asymmetry; treat it as intended and do not "fix" it without changing those specs deliberately.
+`filter` leaves allowed words intact: a denied match is skipped when it lies **entirely** inside an occurrence of an allowed word (`shitake` stays, `shit, shitake` → `****, shitake`). A partial overlap is still masked. Precedence follows `profanity?`: words in `deny_overrides` are shielded only by `allow_overrides`, everything else by all allow lists. The shielded ranges are offsets into the original string, so a mask must always be exactly as long as the text it replaces.
 
 `show_list(include_metadata: true)` bypasses `use_built_in_lists` entirely: it returns `WordList.where(list_type: list)` (AR records only), silently omitting built-in words.
 
 `word_match?` builds its regex inline on every call; there is no separate pattern-builder method. Modify `word_match?` directly when changing matching logic.
 
-`filter` masks with the block form of `gsub!`, so `replacement:` is never interpreted as a regexp replacement template. Keep it that way — the two-argument form expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
+`filter` masks through `NaughtyWords::Masker` (`lib/naughty_words/masker.rb`), which uses the block form of `gsub!`, so `replacement:` is never interpreted as a regexp replacement template. Keep it that way — the two-argument form expands `\\0` and `\\\\`, which reproduced the matched profanity instead of masking it.
 
 ### Severity filtering
 
