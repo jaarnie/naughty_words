@@ -257,11 +257,58 @@ RSpec.describe NaughtyWords::Base do
       expect(described_class.filter(string: "fuck shit")).to eq("fuck ****")
     end
 
-    it "file allow list wins over DB deny for the exact word; its denied substring is still masked" do
+    it "leaves a file-allowed word intact even if the DB denies it" do
       NaughtyWords::WordList.create!(word: "scunthorpe", list_type: "deny")
-      # 'scunthorpe' is removed from denied_words by allow_list_from_files,
-      # but 'cunt' (a separate deny-list entry) still matches inside it at positions 1-4
-      expect(described_class.filter(string: "visit scunthorpe")).to eq("visit s****horpe")
+      expect(described_class.filter(string: "visit scunthorpe")).to eq("visit scunthorpe")
+    end
+
+    it "masks a denied word elsewhere in a string that also contains an allowed word" do
+      expect(described_class.filter(string: "shit, SHITAKE, shit")).to eq("****, SHITAKE, ****")
+    end
+
+    it "protects an allowed word inside a longer one" do
+      expect(described_class.filter(string: "shitakes")).to eq("shitakes")
+    end
+
+    it "masks a denied word that only partly overlaps an allowed one" do
+      NaughtyWords::WordList.create!(word: "thisshi", list_type: "allow")
+      expect(described_class.filter(string: "thisshit")).to eq("this****")
+    end
+
+    it "masks a longer denied word that contains an allowed one" do
+      NaughtyWords::Config.allow_word("fuck")
+      expect(described_class.filter(string: "motherfucker")).to eq("************")
+    end
+
+    it "protects words allowed at runtime" do
+      NaughtyWords::Config.allow_word("shittah")
+      expect(described_class.filter(string: "shittah shit")).to eq("shittah ****")
+    end
+
+    it "does not protect built-in allowed words when built-in lists are off" do
+      NaughtyWords::Config.use_built_in_lists = false
+      NaughtyWords::WordList.create!(word: "shit", list_type: "deny")
+      expect(described_class.filter(string: "shitake")).to eq("****ake")
+    end
+
+    it "lets a runtime deny beat the allow lists, as check does" do
+      NaughtyWords::Config.deny_word("scunthorpe")
+      expect(described_class.profanity?(string: "scunthorpe")).to be true
+      expect(described_class.filter(string: "scunthorpe")).to eq("**********")
+    end
+
+    it "lets a runtime allow beat a runtime deny, as check does" do
+      NaughtyWords::Config.deny_word("scunthorpe")
+      NaughtyWords::Config.allow_word("scunthorpe")
+      expect(described_class.profanity?(string: "scunthorpe")).to be false
+      expect(described_class.filter(string: "scunthorpe")).to eq("scunthorpe")
+    end
+
+    it "keeps allowed words protected after a match shorter than the denied word" do
+      # Case-insensitively, "\u00DF" matches "ss", so this match is one character
+      # shorter than "xss". The mask must not shift what follows it.
+      NaughtyWords::Config.deny_word("xss")
+      expect(described_class.filter(string: "x\u00DF shitake")).to eq("** shitake")
     end
   end
 
