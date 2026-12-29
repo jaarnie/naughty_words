@@ -28,7 +28,7 @@ The public API lives in `lib/naughty_words.rb` (`check`, `filter`, `show_list`, 
 
 - **`NaughtyWords::Config`** (`lib/naughty_words/config.rb`) — global mutable singleton state holding `word_boundaries`, `use_built_in_lists`, `minimum_severity`, `normalize_input`, `cache_ttl`, and the `allow_overrides` / `deny_overrides` arrays. `reset!` is called at load time and again before every spec example.
 
-- **`NaughtyWords::WordList`** (`lib/naughty_words/word_list.rb`) — ActiveRecord model bound to `naughty_words_lists`, but only defined as a real AR class when `ActiveRecord::Base` is loaded. Otherwise a stub class with empty `deny_list`/`allow_list` is defined so the gem stays usable without ActiveRecord. `Base#db_table_available?` further guards every DB read with `data_source_exists?` and rescues all errors to `[]` — DB integration is strictly optional and failures must not surface to callers.
+- **`NaughtyWords::WordList`** (`lib/naughty_words/word_list.rb`) — ActiveRecord model bound to `naughty_words_lists`. It is defined at load time if ActiveRecord is there, otherwise by `NaughtyWords.const_missing` on first use after ActiveRecord loads. Until then `NaughtyWords::WordList` returns `NullWordList`, with empty lists, so the gem stays usable without ActiveRecord. Write it in full inside `Base`: a bare `WordList` there would not reach that `const_missing`. Likewise, do not decide anything about Rails or ActiveRecord once at load time. `Base#db_table_available?` further guards every DB read with `data_source_exists?` and rescues all errors to `[]` — DB integration is strictly optional and failures must not surface to callers.
 
 ### Two matching modes
 

@@ -5,6 +5,7 @@
 - `NaughtyWords.reload!` forgets the remembered words, for changes that skip callbacks such as `insert_all` or raw SQL.
 
 ### Fixed
+- Database words work when the gem is loaded before ActiveRecord. They were silently ignored, and `NaughtyWords::WordList` was not a model.
 - The generated migration now runs on MySQL. It failed because MySQL does not allow a default on JSON columns; there, `metadata` is now `NULL` when not set.
 - `rails generate naughty_words:install` no longer creates `app/models/naughty_words/word_list.rb`. Rails always used the gem's own model, so changes to the generated copy were silently ignored. If you have that file, move any changes you still want into `config/initializers/naughty_words.rb` (see the README) and delete it.
 

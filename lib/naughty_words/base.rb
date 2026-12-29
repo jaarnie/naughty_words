@@ -24,11 +24,10 @@ module NaughtyWords
       def show_list(list:, include_metadata: false)
         validate_list!(list)
 
-        # db_table_available? also covers `defined?(WordList)` and
-        # `defined?(ActiveRecord::Base)`; without it this was the one DB read
+        # db_table_available? also covers `defined?(ActiveRecord::Base)`; without it this was the one DB read
         # that could surface an error when the table is missing.
         if include_metadata && db_table_available?
-          WordList.where(list_type: list)
+          NaughtyWords::WordList.where(list_type: list)
         else
           words = []
           words += (list == "deny" ? deny_list_from_files : allow_list_from_files) if Config.use_built_in_lists
@@ -94,7 +93,7 @@ module NaughtyWords
 
       def deny_list_from_db
         return [] unless defined?(ActiveRecord::Base)
-        query = WordList.deny_list
+        query = NaughtyWords::WordList.deny_list
 
         # Config validates minimum_severity on assignment. If an unknown value
         # reaches here anyway, fall back to considering every severity rather
@@ -109,7 +108,7 @@ module NaughtyWords
 
       def allow_list_from_db
         return [] unless defined?(ActiveRecord::Base)
-        words_from_db(WordList.allow_list)
+        words_from_db(NaughtyWords::WordList.allow_list)
       rescue StandardError
         []
       end
@@ -153,9 +152,9 @@ module NaughtyWords
       end
 
       def db_table_available?
-        return false unless defined?(WordList) && defined?(ActiveRecord::Base)
+        return false unless defined?(ActiveRecord::Base)
         conn = ActiveRecord::Base.connection
-        conn.data_source_exists?(WordList.table_name)
+        conn.data_source_exists?(NaughtyWords::WordList.table_name)
       rescue StandardError
         false
       end
