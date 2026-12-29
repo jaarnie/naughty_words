@@ -6,6 +6,7 @@ A Ruby gem for filtering profanity from text. Features include:
 - Runtime word overrides
 - Word boundary matching (for checks)
 - Case insensitive matching
+- Optional detection of disguised words such as `sh1t` and `f.u.c.k`
 - Optional severity-based filtering for DB deny words
 
 ## Installation
@@ -63,11 +64,33 @@ NaughtyWords.configure do |config|
   # Symbols and mixed case are normalized; any other value raises ArgumentError
   # rather than silently dropping the whole DB deny list.
   config.minimum_severity = nil
+
+  # How hard to look for disguised words (default: :basic)
+  # One of: false, :basic, :aggressive. See "Disguised words" below.
+  config.normalize_input = :basic
 end
 
 # For tests or to return to defaults
 NaughtyWords::Config.reset!
 ```
+
+### Disguised words
+
+| `normalize_input` | Also catches |
+|---|---|
+| `false` | Nothing: text is compared as written |
+| `:basic` (default) | Fullwidth letters (`ｆｕｃｋ`), zero-width characters and soft hyphens |
+| `:aggressive` | Leetspeak (`sh1t`, `$h!t`), `*` for an inner vowel (`f*ck`), lookalike Cyrillic and Greek letters, and words with something between every letter (`f.u.c.k`, `f u c k`) |
+
+Each level includes the ones above it, and applies to both `check` and `filter`.
+
+`:aggressive` can mask text that only looks like a word. This is mostly a risk
+with short custom words: denying `ass` makes `filter` mask the `a55` inside an ID
+such as `b32a55cd`. Words under three letters are only matched as written.
+
+Not caught at any level: partly split words (`fu.ck`), repeated letters
+(`fuuuck`), accents (`fück`), and other forms of a word (`fucked`), which need
+their own list entry to be caught by `check`.
 
 ## Database Integration
 

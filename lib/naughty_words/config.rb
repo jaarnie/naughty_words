@@ -6,9 +6,12 @@ module NaughtyWords
     # selects this list from the start up to and including the chosen level.
     SEVERITIES = %w[high medium low].freeze
 
+    # How hard to look for disguised words; see `normalize_input=`.
+    NORMALIZE_LEVELS = %i[basic aggressive].freeze
+
     class << self
       attr_accessor :word_boundaries, :use_built_in_lists
-      attr_reader :minimum_severity, :allow_overrides, :deny_overrides
+      attr_reader :minimum_severity, :normalize_input, :allow_overrides, :deny_overrides
 
       def configure
         yield self
@@ -18,6 +21,7 @@ module NaughtyWords
         @word_boundaries = true
         @use_built_in_lists = true
         @minimum_severity = nil  # nil means check all severities
+        @normalize_input = :basic
         @allow_overrides = []
         @deny_overrides = []
       end
@@ -38,6 +42,19 @@ module NaughtyWords
         end
 
         @minimum_severity = normalized
+      end
+
+      # false compares text as written. :basic also sees through fullwidth and
+      # invisible characters. :aggressive adds leetspeak, lookalike letters and
+      # spelled-out words, at some risk of false positives.
+      def normalize_input=(value)
+        level = value ? value.to_s.strip.downcase.to_sym : false
+        unless level == false || NORMALIZE_LEVELS.include?(level)
+          raise ArgumentError,
+                "Invalid normalize_input #{value.inspect}. Must be false or one of: #{NORMALIZE_LEVELS.join(", ")}"
+        end
+
+        @normalize_input = level
       end
 
       # override a word from the deny list to allow it
